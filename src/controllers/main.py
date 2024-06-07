@@ -3,19 +3,19 @@ import traceback
 from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.exceptions import RequestValidationError
+import src.controllers.orchestrator import GenAIOrchestrator
 import logging
 import requests
 import boto3
 import json
 import yaml
 
-def read_config_file(config_file):
-    with open(config_file,'rb') as file:
-        confdata = yaml.safe_load(file)
-    return confdata
+
+
     
 app = FastAPI()
-orchestrator = GenAIOrchestrator()
+appconf = read_config_file(os.path.join(os.path.dirname(__file__), '../config/gateway.yaml'))
+orchestrator = GenAIOrchestrator(appconf)
 
 async def validate_headers(appid: str = Header(), apitoken: str=Header()):
     authorized = validate_authorization(appid, apitoken)
