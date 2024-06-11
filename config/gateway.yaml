@@ -1,7 +1,7 @@
 version: 1.0
 allowedProviders: ["amazon-bedrock", "azure-openai", "meta"]
 allowedModels : ["amazon.titan-text", "amazon.titan-embed", "gpt-35-turbo", "gpt-4-32k", "gpt-35-turbo-16k"]
-accessvalidationconf : 
+authorizationconf : 
     genaigateway_access_list: ${?AUTHORIZATION_MAP}
     cache: 
         size: 1024

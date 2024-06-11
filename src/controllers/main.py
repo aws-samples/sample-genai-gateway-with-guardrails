@@ -14,6 +14,7 @@ from src.utils.authorizationvalidator import validate_authorization
 
 app = FastAPI()
 orchestrator = GenAIOrchestrator()
+
 authmap = GatewayConfig.get("AuthorizationMap")
 async def validate_headers(appid: str = Header(), apitoken: str=Header()):
     authorized = validate_authorization(appid, apitoken)

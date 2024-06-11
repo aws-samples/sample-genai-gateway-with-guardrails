@@ -1,7 +1,7 @@
 #from src.generators.azureoaigenerator import AzureOAIGenerator
-from src.generators.bedrockgenerator import BedrockGenerator
-from src.utils.payloadschema import Payload
-from src.utils.persistence import ConcurrentPersistence
+from generators.bedrockgenerator import BedrockGenerator
+from utils.payloadschema import Payload
+from persistence import ConcurrentPersistence
 import logging
 
 #azure_oai_generator = AzureOAIGenerator()

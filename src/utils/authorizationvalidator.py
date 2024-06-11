@@ -5,9 +5,9 @@ import boto3
 import logging
 from fastapi import HTTPException
 import json
-import botocore.exceptions import ClientError
+from botocore.exceptions import ClientError
 
-secretsConf = GatewayConfig.get("accessvalidationconf")
+secretsConf = GatewayConfig.get("authorizationconf")
 
 
 @ttl_cache(ttl=60)
@@ -19,8 +19,7 @@ def fetch_authorized_apps():
     """
     session = boto3.session.Session()
     client = session.client(
-        service_name='secretsmanager',
-        region_name=secretsConf["region"]
+        service_name='secretsmanager'
     )
     try:
         logging.info("Fetching authorized apps from secrets manager")
