@@ -34,3 +34,16 @@ def fetch_authorized_apps():
 def validate_authorization(appid: str, secret: str):
     start_time = time.perf_counter()
     approvedapplst = fetch_authorized_apps()
+    end_time = time.perf_counter()
+    authorized = False
+    for app in approvedapplst:
+        if appid == app['appid'] and secret == app['apitoken']:
+            authorized = True
+            break
+        else:
+            continue
+    if authorized:
+        logging.info(f"{appid} Authorized")
+    else: 
+        logging.warning(f"{appid} Unauthorized, please ensure the header has apitoken corresponding to the appid provided") 
+    return authorized       

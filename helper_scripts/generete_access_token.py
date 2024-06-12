@@ -36,9 +36,18 @@ if __name__ == '__main__':
         with open(os.path.join(current_dir,'app_token_mapping.json'), 'w') as f:
             tokenlst = json.dumps(generate_tokens())
             f.write(tokenlst)
-            secrets_manager.create_secret(
-                   Name='genaigateway_access_list',
+            try:
+                secret_if_exists = secrets_manager.get_secret_value(SecretId=os.environ.get("AUTHORIZATION_MAP"))
+                existing_tokens = json.loads(secret_if_exists['SecretString'])
+                merged_tokens = {**existing_tokens, **tokenlst} #merge tokens
+                tokenlst = json.dumps(merged_tokens)
+                secrets_manager.update_secret(SecretId=os.environ.get("AUTHORIZATION_MAP"), SecretString=tokenlst)
+                print("Updated secret")
+            except secrets_manager.exceptions.ResourceNotFoundException as rnf:
+                print(f"The requested secret {os.environ.get('AUTHORIZATION_MAP')} was not found !! creating ...")
+                secrets_manager.create_secret(
+                   Name=os.environ.get("AUTHORIZATION_MAP"),
                    SecretString=tokenlst
-            )
+                )
     except Exception as e:
         print(f"Error: {e}")        
