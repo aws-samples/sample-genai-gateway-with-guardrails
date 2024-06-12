@@ -3,24 +3,24 @@ import traceback
 from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.exceptions import RequestValidationError
-import src.controllers.orchestrator import GenAIOrchestrator
+from orchestrator import GenAIOrchestrator
 import logging
 import requests
 import boto3
 import json
-import yaml
+from gatewayconfig import GatewayConfig 
+from src.utils.authorizationvalidator import validate_authorization
+from src.utils.payloadschema import validate_payload
 
 
-
-    
 app = FastAPI()
-appconf = read_config_file(os.path.join(os.path.dirname(__file__), '../config/gateway.yaml'))
-orchestrator = GenAIOrchestrator(appconf)
+orchestrator = GenAIOrchestrator()
 
+authmap = GatewayConfig.get("AuthorizationMap")
 async def validate_headers(appid: str = Header(), apitoken: str=Header()):
     authorized = validate_authorization(appid, apitoken)
     if authorized:
-        logging.info(f"{appid} Authorized")
+        logging.info(f"{appid} Authorization check succeeded")
     else:
         raise PermissionError(f"Invalid header values for appid={appid}. Unauthorized. Ensure you use the right appid and apitoken")
     

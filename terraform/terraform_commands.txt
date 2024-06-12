@@ -1,0 +1,25 @@
+# Get module
+terraform get
+
+# Init step
+terraform init -backend-config=dev.conf
+
+# Plan
+terraform plan -var-file="dev.tfvars"
+
+# Apply
+terraform apply -var-file="dev.tfvars"
+
+
+
+## Before you start, 
+# 1. create user in IAM in the shared isengard account with local code execution option
+# 2. Add the profile to ~/.aws/credentials (as convention for the project you can use genai_gateway as the profile name)
+
+aws configure --profile=genai_gateway
+
+
+## Troubleshooting tips:
+If you have older versions of terraform and hit errors like Unsupported core version:
+1. brew unlink tfenv
+2. brew install terraform

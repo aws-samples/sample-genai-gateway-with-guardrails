@@ -4,6 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, validator
 
+# Include all essential qualifiers for a request as per business needs. This class defines the structure of the incoming requests to the Gateway
 class Payload(BaseModel):
     requestid: str
     requestdatetime: Optional[str] # If not provided, transaction date will be taken as requestdatetime
@@ -27,5 +28,18 @@ class Payload(BaseModel):
         try:
             datetime.strptime(value, '%Y-%m-%d %H:%M:%S')
         except ValueError:
-            raise ValueError(f"Invalid datetime, requestdatetime should be a valid datetime, received {value}"
+            raise ValueError(f"Invalid datetime, requestdatetime should be a valid datetime, received {value}")
         return value
+    
+    @validator('requestbody')
+    def appid_validator(cls, value: dict, values) -> str:
+        if values.get('provider') == 'amazon-bedrock':
+            if "body" not in value.keys():
+                raise ValueError(f"Missing body in requestbody, received {value}")
+        if "model" not in value.keys():
+            raise ValueError(f"Missing model in requestbody, received {value}")
+        if not any(value['model'].startswith(allowedmodel) for allowedmodel in values.get('allowedmodels')):
+            raise ValueError(f"Invalid model, requestbody should contain a valid model, received {value}")
+        
+def validate_payload(payload: Payload) -> Payload:
+    return payload    
