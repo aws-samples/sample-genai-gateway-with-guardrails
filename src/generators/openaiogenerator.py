@@ -3,10 +3,10 @@ import os
 from datetime import datetime, timezone
 import logging
 
-#async_client = AsyncAzureAIOClient()
+#async_client = AsyncOpenAIClient()
 ## TO DO - Phase 2
 
-class AzureOAIGenerator:
+class OpenAIGenerator:
     def __init__(self):
         pass
     

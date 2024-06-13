@@ -29,7 +29,7 @@ class GenAIOrchestrator:
         if payload.provider == "azure-openai":
             logging.info("Azure OpenAI Streaming is WIP")
         elif payload.provider == "bedrock":
-            bedrock_generator.async_embedding(payload)
+            bedrock_generator.async_bedrock(payload)
             
     async def check_persistence_by_request(self,requestid: str):
-        return await concurrent_persistence.check_persistence_by_request(requestid)                     
+        return #await concurrent_persistence.check_persistence_by_request(requestid)                     

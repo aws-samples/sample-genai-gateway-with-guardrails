@@ -10,12 +10,13 @@ import boto3
 import json
 from gatewayconfig import GatewayConfig 
 from src.utils.authorizationvalidator import validate_authorization
-from src.utils.payloadschema import validate_payload
+from src.utils.payloadschema import Payload, validate_payload
 
 
+GatewayConfig.load_config()
 app = FastAPI()
 orchestrator = GenAIOrchestrator()
-
+# Instantiate the GatewayConfig class to load the configuration
 authmap = GatewayConfig.get("AuthorizationMap")
 async def validate_headers(appid: str = Header(), apitoken: str=Header()):
     authorized = validate_authorization(appid, apitoken)
@@ -51,12 +52,10 @@ async def validation_exception_handler(request, exc):
 @app.post("/streamprocess")
 async def get_stream_process(authorized=Depends(validate_headers),
                         payload: Payload = Depends(validate_payload)):
-    await validate_headers(appid, apitoken)
-    return await orchestrator.streamprocess(requestid)
+    return await orchestrator.async_streaming(payload)
 
 @app.post("/embed")
 async def get_embedding(authorized=Depends(validate_headers),
                         payload: Payload = Depends(validate_payload)):
-    await validate_headers(appid, apitoken)
-    return await orchestrator.embedding(payload)
+    return await orchestrator.async_embedding(payload)
     

@@ -11,6 +11,7 @@ class Payload(BaseModel):
     appid: str
     userid: str
     costcenter:str
+    provider:str
     apicontext:Optional[str]  #Not required for Bedrock models
     requestbody:dict
  
