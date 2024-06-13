@@ -1,5 +1,6 @@
 import yaml
 import os
+from pathlib import Path
 
 class GatewayConfig:
     """
@@ -7,23 +8,30 @@ class GatewayConfig:
     """
     _config = None
 
-    @classmethod
-    def load_config(cls, config_file):
+    @staticmethod
+    def load_config(config_file=None):
         """
         Load the configuration from a YAML file.
         """
-        with open(config_file, 'r') as f:
-            cls._config = yaml.safe_load(f)
+        if GatewayConfig._config is None:
+            if not config_file:
+                config_dir = Path(__file__).parent.parent / 'config'
+                config_file = config_dir / 'gateway.yaml'
 
+            if not config_file.exists():
+                raise FileNotFoundError(f"Configuration file not found: {config_file}")
 
-    @classmethod
-    def get(cls, key, default=None):
+            with config_file.open('r') as f:
+                GatewayConfig._config = yaml.safe_load(f)
+
+    @staticmethod
+    def get(key, default=None):
         """
         Get a configuration value by key.
         """
-        if cls._config is None:
+        if GatewayConfig._config is None:
             raise RuntimeError("Configuration not loaded")
-        return cls._config.get(key, default)
+        return GatewayConfig._config.get(key, default)
 
-
-GatewayConfig.load_config(os.path.join(os.path.dirname(__file__), '../config/gateway.yaml'))
+# Load the configuration file
+GatewayConfig.load_config()

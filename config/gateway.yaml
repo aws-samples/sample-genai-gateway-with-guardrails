@@ -7,3 +7,6 @@ authorizationconf :
         size: 1024
         # Cache will be refreshed every 4 hours
         ttl: 14400 
+persistence:
+    datastream: "gatewaydatastream-confidential"
+    metadatastream: "gatewaymetadatastream"
