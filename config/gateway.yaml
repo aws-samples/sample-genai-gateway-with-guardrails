@@ -10,3 +10,6 @@ authorizationconf :
 persistence:
     datastream: "gatewaydatastream-confidential"
     metadatastream: "gatewaymetadatastream"
+
+
+
