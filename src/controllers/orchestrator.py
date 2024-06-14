@@ -13,15 +13,15 @@ class GenAIOrchestrator:
         pass
     
     def async_streaming(self, payload: Payload):
-        if payload.provider == "azure-openai":
-            logging.info("Azure OpenAI Streaming is WIP")
-            #azure_oai_generator.async_streaming(payload)
+        if payload.provider == "openai-streaming":
+            logging.info("OpenAI Streaming is WIP")
+            #openai_generator.async_streaming(payload)
         elif payload.provider == "bedrock":
             bedrock_generator.async_streaming(payload)
             
     async def async_nonstreaming(self, payload: Payload):
-        if payload.provider == "azure-openai":
-            logging.info("Azure OpenAI Streaming is WIP")
+        if payload.provider == "openai":
+            logging.info("OpenAI Non-Streaming is WIP")
         elif payload.provider == "bedrock":
             bedrock_generator.async_nonstreaming(payload)   
             
