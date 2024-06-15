@@ -43,6 +43,8 @@ dev_apply:
        - cd ${TF_ROOT}
        - terraform init -backend-config=dev.conf
        - terraform apply -var-file="dev.tfvars" -input=false ${TF_ROOT}/tf-dev-plan
+    environment:
+      name: dev
     when: manual
  #   only:
  #       changes:
