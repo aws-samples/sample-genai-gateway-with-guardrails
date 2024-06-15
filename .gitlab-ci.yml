@@ -18,9 +18,6 @@ fmt:
     script:
         - cd terraform
         - terraform fmt
-    only:
-        changes:
-            - dev/*
 
 #apply:
 #    stage: apply
