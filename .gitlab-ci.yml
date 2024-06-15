@@ -24,7 +24,8 @@ format:
         - terraform fmt
 dev_plan:
     stage: dev_plan
-    dependencies: format
+    dependencies:
+      - format
     script:
         - cd ${TF_ROOT}
         - terraform init -backend-config=dev.conf
