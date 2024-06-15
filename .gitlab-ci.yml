@@ -43,5 +43,7 @@ dev_push:
     - docker info
     - docker --version
   script:
+    - echo $DOCKER_REGISTRY
+    - echo $AWS_DEFAULT_REGION
     - docker build -t $DOCKER_REGISTRY/$PROJECT_CODE-repo-$CI_ENVIRONMENT_NAME:version-$1.0.$CI_PIPELINE_IID .
     - docker push $DOCKER_REGISTRY/$PROJECT_CODE-repo-$CI_ENVIRONMENT_NAME:version-1.0.$CI_PIPELINE_IID
