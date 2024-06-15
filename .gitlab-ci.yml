@@ -20,9 +20,9 @@ fmt:
         - cd terraform
         - terraform fmt
 plan:
-    stage: apply
+    stage: plan
     script:
-        - cd dev
+        - cd terraform
         - terraform init
         - terraform plan -out "devplan"
     environment:
