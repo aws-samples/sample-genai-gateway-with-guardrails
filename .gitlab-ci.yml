@@ -1,3 +1,6 @@
+variables:
+  TF_ROOT: ${CI_PROJECT_DIR}\terraform
+
 stages:
     - format
     - dev_plan
@@ -17,17 +20,20 @@ before_script:
 format:
     stage: format
     script:
-        - cd terraform
+        - cd ${TF_ROOT}
         - terraform fmt
 dev_plan:
     stage: dev_plan
+    dependencies: format
     script:
-        - cd terraform
+        - cd ${TF_ROOT}
         - terraform init -backend-config=dev.conf
-        - terraform plan -var-file="dev.tfvars" -out "devplan"
+        - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
     environment:
       name: dev
-
+    artifacts:
+      paths:
+        - tf-dev-plan
 #apply:
 #    stage: apply
 #    script:
