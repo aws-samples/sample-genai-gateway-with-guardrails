@@ -41,6 +41,7 @@ dev_push:
     - docker info
     - docker --version
   script:
+    - unset DOCKER_HOST
     - docker build -t $DOCKER_REGISTRY/$PROJECT_CODE-repo-$CI_ENVIRONMENT_NAME:version-$1.0.$CI_PIPELINE_IID .
     - docker push $DOCKER_REGISTRY/$PROJECT_CODE-repo-$CI_ENVIRONMENT_NAME:version-1.0.$CI_PIPELINE_IID
   environment:
