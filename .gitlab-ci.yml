@@ -1,5 +1,4 @@
 variables:
-
   # General variable
   PROJECT_CODE: genai-gateway
 
@@ -68,7 +67,7 @@ dev_push:
     name: docker:latest
   services:
     - docker:19-dind
-  variable:
+  variables:
     DOCKER_REGISTRY: $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
   before_script:
     - apk add --no-cache curl jq python3 py3-pip
