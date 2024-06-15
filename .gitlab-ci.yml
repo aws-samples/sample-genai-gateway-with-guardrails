@@ -34,7 +34,7 @@ dev_plan:
       name: dev
     artifacts:
       paths:
-        - tf-dev-plan
+        - ./tf-dev-plan
 #apply:
 #    stage: apply
 #    script:
