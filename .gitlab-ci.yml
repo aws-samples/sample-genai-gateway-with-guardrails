@@ -11,9 +11,7 @@ variables:
   DOCKER_TLS_CERTDIR: ""
 
 stages:
-    #- format
-    #- dev_plan
-   # - dev_apply
+
     - dev_push
 
 image:
@@ -28,38 +26,6 @@ before_script:
     - export AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     - export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
 
-format:
-    stage: format
-    script:
-        - cd ${TF_ROOT}
-        - terraform fmt
-dev_plan:
-    stage: dev_plan
-    dependencies:
-      - format
-    script:
-        - cd ${TF_ROOT}
-        - terraform init -backend-config=dev.conf
-        - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
-    environment:
-      name: dev
-    artifacts:
-      paths:
-        - ${TF_ROOT}/tf-dev-plan
-dev_apply:
-    stage: dev_apply
-    dependencies:
-      - dev_plan
-    script:
-       - cd ${TF_ROOT}
-       - terraform init -backend-config=dev.conf
-       - terraform apply -input=false ${TF_ROOT}/tf-dev-plan
-    environment:
-      name: dev
-    when: manual
- #   only:
- #       changes:
- #           - dev/*
 
 dev_push:
   stage: dev_push
