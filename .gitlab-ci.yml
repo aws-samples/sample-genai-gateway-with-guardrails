@@ -1,0 +1,35 @@
+stages:
+    - format
+    #- plan
+    #- apply
+
+image:
+  name: hashicorp/terraform:light
+  entrypoint:
+    - '/usr/bin/env'
+    - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+
+before_script:
+    - export AWS_ACCESS_KEY=${AWS_ACCESS_KEY_ID}
+    - export AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+
+fmt:
+    stage: format
+    script:
+        - cd terraform
+        - terraform fmt
+    only:
+        changes:
+            - dev/*
+
+#apply:
+#    stage: apply
+#    script:
+#        - cd dev
+#        - terraform init
+#        - terraform plan -out "devplan"
+#        - terraform apply -input=false "devplan"
+ #   when: manual
+ #   only:
+ #       changes:
+ #           - dev/*
