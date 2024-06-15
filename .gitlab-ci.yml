@@ -1,6 +1,6 @@
 stages:
     - format
-    - plan
+    - dev_plan
     #- apply
 
 image:
@@ -14,17 +14,17 @@ before_script:
     - export AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     - export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
 
-fmt:
+format:
     stage: format
     script:
         - cd terraform
         - terraform fmt
-plan:
-    stage: plan
+dev_plan:
+    stage: dev_plan
     script:
         - cd terraform
-        - terraform init
-        - terraform plan -out "devplan"
+        - terraform init -backend-config=dev.conf
+        - terraform plan -var-file="dev.tfvars" -out "devplan"
     environment:
       name: dev
 
