@@ -4,7 +4,7 @@ variables:
 stages:
     - format
     - dev_plan
-    #- apply
+    - dev_apply
 
 image:
   name: hashicorp/terraform:light
@@ -35,14 +35,15 @@ dev_plan:
     artifacts:
       paths:
         - ${TF_ROOT}/tf-dev-plan
-#apply:
-#    stage: apply
-#    script:
-#        - cd dev
-#        - terraform init
-#        - terraform plan -out "devplan"
-#        - terraform apply -input=false "devplan"
- #   when: manual
+dev_apply:
+    stage: dev_apply
+    dependencies:
+      - dev_plan
+    script:
+       - cd ${TF_ROOT}
+       - terraform init -backend-config=dev.conf
+       - terraform apply -var-file="dev.tfvars" -input=false ${TF_ROOT}/tf-dev-plan
+    when: manual
  #   only:
  #       changes:
  #           - dev/*
