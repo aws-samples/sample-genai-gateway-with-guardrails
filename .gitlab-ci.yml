@@ -31,6 +31,9 @@ dev_push:
   image: docker:20.10.16
   services:
     - docker:20.10.16-dind
+
+  before_script:
+    - apk add --no-cache curl jq python3 py3-pip aws-cli
   script:
     - export ECR_REGISTRY=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
     - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
