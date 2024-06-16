@@ -34,13 +34,12 @@ dev_push:
     entrypoint: [""]
   services:
     - docker:dind
-  variables:
-    $ECR_REGISTRY: $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
   before_script:
     - amazon-linux-extras install docker
     - aws --version
     - docker --version
   script:
+    - export ECR_REGISTRY=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
     - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
     - docker build -t $DOCKER_REGISTRY/$PROJECT_CODE-repo-$CI_ENVIRONMENT_NAME:version-$1.0.$CI_PIPELINE_IID .
     - docker push $DOCKER_REGISTRY/$PROJECT_CODE-repo-$CI_ENVIRONMENT_NAME:version-1.0.$CI_PIPELINE_IID
