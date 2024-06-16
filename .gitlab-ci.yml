@@ -29,13 +29,19 @@ before_script:
 dev_push:
   stage: dev_push
   image:
-    name: docker:latest
+    # An alpine-based image with the `docker` CLI installed.
+    name: docker:stable
   services:
-    - docker:dind
+    - name: docker:dind
+      alias: dockerdaemon
   variables:
     DOCKER_REGISTRY: $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
-    DOCKER_DRIVER: overlay
-    DOCKER_HOST: tcp://localhost:2375/
+      # Tell docker CLI how to talk to Docker daemon.
+    DOCKER_HOST: tcp://dockerdaemon:2375/
+      # Use the overlayfs driver for improved performance.
+    DOCKER_DRIVER: overlay2
+      # Disable TLS since we're running inside local network.
+    DOCKER_TLS_CERTDIR: ""
   before_script:
     - apk add --no-cache curl jq python3 py3-pip aws-cli
    #- unset DOCKER_HOST
