@@ -5,14 +5,15 @@ variables:
   # Terraform variable
   TF_ROOT: ${CI_PROJECT_DIR}/terraform
 
-  DOCKER_DRIVER: overlay2
+  # Docket variable
   DOCKER_HOST: tcp://docker:2375
+  DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
 
-
 stages:
-
-    - dev_push
+    - format
+    - dev_plan
+    - dev_apply
 
 image:
   name: hashicorp/terraform:light
@@ -26,18 +27,33 @@ before_script:
     - export AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
     - export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
 
-dev_push:
-  stage: dev_push
-  image: docker:20.10.16
-  services:
-    - docker:20.10.16-dind
+format:
+    stage: format
+    script:
+        - cd ${TF_ROOT}
+        - terraform fmt
+dev_plan:
+    stage: dev_plan
+    dependencies:
+      - format
+    script:
+        - cd ${TF_ROOT}
+        - terraform init -backend-config=dev.conf
+        - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
+    environment:
+      name: dev
+    artifacts:
+      paths:
+        - ${TF_ROOT}/tf-dev-plan
+dev_apply:
+    stage: dev_apply
+    dependencies:
+      - dev_plan
+    script:
+       - cd ${TF_ROOT}
+       - terraform init -backend-config=dev.conf
+       - terraform apply -input=false ${TF_ROOT}/tf-dev-plan
+    environment:
+      name: dev
+    when: manual
 
-  before_script:
-    - apk add --no-cache curl jq python3 py3-pip aws-cli
-  script:
-    - export ECR_REGISTRY=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
-    - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
-    - docker build -t $ECR_REGISTRY/$PROJECT_CODE-repo-$CI_ENVIRONMENT_NAME:latest .
-    - docker push $ECR_REGISTRY/$PROJECT_CODE-repo-$CI_ENVIRONMENT_NAME:latest
-  environment:
-    name: dev
