@@ -5,10 +5,10 @@ variables:
   # Terraform variable
   TF_ROOT: ${CI_PROJECT_DIR}/terraform
 
-  # Docket variable
-  #DOCKER_HOST: tcp://docker:2375
-  #DOCKER_DRIVER: overlay2
-  #DOCKER_TLS_CERTDIR: ""
+  DOCKER_DRIVER: overlay2
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+
 
 stages:
 
@@ -28,16 +28,9 @@ before_script:
 
 dev_push:
   stage: dev_push
-  image:
-    # An alpine-based image with the `docker` CLI installed.
-    name: amazon/aws-cli
-    entrypoint: [""]
+  image: docker:20.10.16
   services:
-    - docker:dind
-  before_script:
-    - amazon-linux-extras install docker
-    - aws --version
-    - docker --version
+    - docker:20.10.16-dind
   script:
     - export ECR_REGISTRY=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
     - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
