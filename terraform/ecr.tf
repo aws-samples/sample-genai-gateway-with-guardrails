@@ -1,5 +1,5 @@
 resource "aws_ecr_repository" "ecr_repo" {
-  name                 = "${var.project_code}-repo-${var.environment}"
+  name                 = local.ecr_repo
   image_tag_mutability = "MUTABLE"
 
   image_scanning_configuration {
