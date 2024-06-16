@@ -31,7 +31,7 @@ dev_push:
   image:
     name: docker:latest
   services:
-    - docker:19-dind
+    - docker:dind
   variables:
     DOCKER_REGISTRY: $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
   before_script:
