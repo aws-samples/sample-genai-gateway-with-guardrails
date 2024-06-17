@@ -1,9 +1,9 @@
 resource "aws_kinesis_stream" "gateway-kinesis-data-streams" {
-  name             = "${var.project_code}_${var.kinesis_streams[count.index]}_${var.environment}"
+  for_each =  var.kinesis_streams
+  name             = "${var.project_code}_${each.value}_${var.environment}"
   shard_count      = 2
   retention_period = 48
-  count            = length(var.kinesis_streams)
-
+  
   shard_level_metrics = [
     "IncomingBytes",
     "OutgoingBytes",
@@ -14,26 +14,27 @@ resource "aws_kinesis_stream" "gateway-kinesis-data-streams" {
   }
 
   tags = {
-    Name = "${var.project_code}_https_${var.environment}"
+    Name = "${var.project_code}_${var.environment}"
   }
 }
 
 
-
-resource "aws_kinesis_firehose_delivery_stream" "extended_s3_stream" {
-  name        = "terraform-kinesis-firehose-extended-s3-test-stream"
-  destination = "extended_s3"
-  extended_s3_configuration {
-    role_arn       = aws_iam_role.firehose_role.arn
-    bucket_arn     = aws_s3_bucket.bucket.arn
-    buffering_size = 64
+resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
+    for_each = var.kinesis_streams
+    name        = "${var.project_code}_${each.value}_${var.environment}_firehose"
+    destination = "extended_s3"
+  
+    extended_s3_configuration {
+        role_arn       = aws_iam_role.firehose_role.arn
+        bucket_arn     = aws_s3_bucket.bucket.arn
+        buffering_size = 64
     # https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html
-    dynamic_partitioning_configuration {
-      enabled = "true"
-    }
+        dynamic_partitioning_configuration {
+           enabled = "true"
+        }
     # Example prefix using partitionKeyFromQuery, applicable to JQ processor
-    prefix              = "data/store_id=!{partitionKeyFromQuery:store_id}/customer_id=!{partitionKeyFromQuery:customer_id}/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/hour=!{timestamp:HH}/"
-    error_output_prefix = "errors/year=!{timestamp:yyyy}/month=!{timestamp:MM}/day=!{timestamp:dd}/hour=!{timestamp:HH}/!{firehose:error-output-type}/"
+    prefix              = "data/dt=!{partitionKeyFromQuery:dt}/appid=!{partitionKeyFromQuery:appid}"
+    error_output_prefix = "errors/dt=!{partitionKeyFromQuery:dt}/appid=!{partitionKeyFromQuery:appid}/!{firehose:error-output-type}/"
     processing_configuration {
       enabled = "true"
       # JQ processor example
@@ -45,9 +46,13 @@ resource "aws_kinesis_firehose_delivery_stream" "extended_s3_stream" {
         }
         parameters {
           parameter_name  = "MetadataExtractionQuery"
-          parameter_value = "{store_id:.store_id,customer_id:.customer_id}"
+          parameter_value = "{dt:.dt,appid:.appid}"
         }
       }
     }
+  }
+  kinesis_source_configuration {
+    kinesis_stream_arn = aws_kinesis_stream.gateway-kinesis-data-streams[each.key].arn
+    role_arn           = aws_iam_role.firehose_role.arn
   }
 }
