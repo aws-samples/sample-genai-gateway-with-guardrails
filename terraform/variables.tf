@@ -52,3 +52,22 @@ variable "kinesis_streams" {
   type        = map(string)
   default     = {"stream1" = "gw-data-stream-confidential", "stream2" = "gw-metrics"}
 }
+
+#TODO Need to cross link the crawler to firehose output
+variable "crawler_configs" {
+  type = map(object({
+    name       = string
+    stream_key = string
+  }))
+
+  default = {
+    crawler1 = {
+      name       = "crawler1"
+      stream_key = "stream1"
+    },
+    crawler2 = {
+      name       = "crawler2"
+      stream_key = "stream2"
+    }
+  }
+}

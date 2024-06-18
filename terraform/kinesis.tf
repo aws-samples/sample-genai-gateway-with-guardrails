@@ -18,6 +18,62 @@ resource "aws_kinesis_stream" "gateway-kinesis-data-streams" {
   }
 }
 
+# Define the IAM policy document for the Firehose role
+data "aws_iam_policy_document" "firehose_role_policy" {
+  statement {
+    effect = "Allow"
+    actions = [
+      "kinesis:DescribeStream",
+      "kinesis:GetShardIterator",
+      "kinesis:GetRecords",
+      "kinesis:ListShards"
+    ]
+    resources = [
+      aws_kinesis_stream.gateway-kinesis-data-streams[*].arn
+    ]
+  }
+
+  statement {
+    effect = "Allow"
+    actions = [
+      "s3:AbortMultipartUpload",
+      "s3:GetBucketLocation",
+      "s3:GetObject",
+      "s3:ListBucket",
+      "s3:ListBucketMultipartUploads",
+      "s3:PutObject"
+    ]
+    resources = [
+      aws_s3_bucket.gateway_data.arn,
+      "${aws_s3_bucket.gateway_data.arn}/*"
+    ]
+  }
+}
+
+# Create the IAM role for Firehose
+resource "aws_iam_role" "firehose_role" {
+  name               = "firehose-role"
+  assume_role_policy = data.aws_iam_policy_document.assume_role_policy.json
+}
+
+# Attach the policy to the Firehose role
+resource "aws_iam_role_policy" "firehose_role_policy" {
+  name   = "firehose-role-policy"
+  role   = aws_iam_role.firehose_role.id
+  policy = data.aws_iam_policy_document.firehose_role_policy.json
+}
+
+# Define the trust policy for the Firehose role
+data "aws_iam_policy_document" "assume_role_policy" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["firehose.amazonaws.com"]
+    }
+  }
+}
+
 
 resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
     for_each = var.kinesis_streams
@@ -26,17 +82,17 @@ resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
   
     extended_s3_configuration {
         role_arn       = aws_iam_role.firehose_role.arn
-        bucket_arn     = aws_s3_bucket.bucket.arn
+        bucket_arn     = aws_s3_bucket.gateway_data.arn
         buffering_size = 64
     # https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html
         dynamic_partitioning_configuration {
-           enabled = "true"
+           enabled = true
         }
     # Example prefix using partitionKeyFromQuery, applicable to JQ processor
     prefix              = "data/dt=!{partitionKeyFromQuery:dt}/appid=!{partitionKeyFromQuery:appid}"
     error_output_prefix = "errors/dt=!{partitionKeyFromQuery:dt}/appid=!{partitionKeyFromQuery:appid}/!{firehose:error-output-type}/"
     processing_configuration {
-      enabled = "true"
+      enabled = true
       # JQ processor example
       processors {
         type = "MetadataExtraction"
