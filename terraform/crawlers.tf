@@ -70,15 +70,14 @@ data "aws_iam_policy_document" "glue_assume_role_policy" {
 
 
 #TODO Need to read and cross link with firehose sink
-resource "aws_glue_crawler" "gateway_audit_crawlers" {
-  for_each = var.crawler_configs
-
-  name          = "${var.project_code}_${each.value.name}_${var.environment}"
+resource "aws_glue_crawler" "gateway_crawlers" {
+  for_each = var.kinesis_streams
+  name          = "${var.project_code}_${each.value}_${var.environment}_crawler"
   role          = aws_iam_role.glue_role.arn
   database_name = aws_glue_catalog_database.audit_db.name
 
   s3_target {
-    path = "s3://${aws_s3_bucket.gateway_data.bucket}/${aws_kinesis_firehose_delivery_stream.firehose_streams[each.value.stream_key].extended_s3_configuration.0.prefix}"
+    path = "s3://${aws_s3_bucket.gateway_data.bucket}/${var.project_code}_${each.value}_${var.environment}_firehose"
   }
 
   schema_change_policy {
