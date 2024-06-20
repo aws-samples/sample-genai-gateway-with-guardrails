@@ -17,7 +17,7 @@ http_client = httpx.AsyncClient(verify=verify)
 class OpenAIClient:
     def __init__(self):
         self.client = AsyncAzureOpenAI(
-            openai_endpoint=creds.get("ApiBase"),
+            azure_endpoint=creds.get("ApiBase"),
             api_key=creds.get("ApiKey"),
             api_version=creds.get("ApiVersion"),
             http_client=http_client,

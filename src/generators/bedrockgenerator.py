@@ -5,7 +5,7 @@ from typing import Any, Optional, Union
 from src.utils.payloadprocessor import PayloadProcessor
 from src.utils.payloadschema import Payload
 from src.utils.tokenscalculator import TokensCalculator
-from src.persistence import ConcurrentPersistence
+from src.persistence.persistence import ConcurrentPersistence
 import logging
 from src.clients.bedrockclient import BedrockClient
 from src.controllers.gatewayconfig import GatewayConfig
