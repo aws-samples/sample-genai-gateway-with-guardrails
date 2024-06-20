@@ -45,3 +45,15 @@ variable "vpc_private_subnets" {
   type        = list(string)
   default     = ["10.0.1.0/24", "10.0.2.0/24"]
 }
+
+# Kinesis Data Streams
+variable "kinesis_streams" {
+  description = "Two Kinesis Data Streams to hold gateway request/response and gateway metrics respectively"
+  type        = map(string)
+  default     = {"stream1" = "gw-data-stream-confidential", "stream2" = "gw-metrics"}
+}
+
+
+variable "test" {
+  
+}

@@ -1,0 +1,114 @@
+resource "aws_kinesis_stream" "gateway-kinesis-data-streams" {
+  for_each =  var.kinesis_streams
+  name             = "${var.project_code}_${each.value}_${var.environment}"
+  shard_count      = 2
+  retention_period = 48
+  
+  shard_level_metrics = [
+    "IncomingBytes",
+    "OutgoingBytes",
+  ]
+
+  stream_mode_details {
+    stream_mode = "PROVISIONED"
+  }
+
+  tags = {
+    Name = "${var.project_code}_${var.environment}"
+  }
+}
+
+# Define the IAM policy document for the Firehose role
+data "aws_iam_policy_document" "firehose_role_policy" {
+  statement {
+    effect = "Allow"
+    actions = [
+      "kinesis:DescribeStream",
+      "kinesis:GetShardIterator",
+      "kinesis:GetRecords",
+      "kinesis:ListShards"
+    ]
+    resources = [
+      aws_kinesis_stream.gateway-kinesis-data-streams[*].arn
+    ]
+  }
+
+  statement {
+    effect = "Allow"
+    actions = [
+      "s3:AbortMultipartUpload",
+      "s3:GetBucketLocation",
+      "s3:GetObject",
+      "s3:ListBucket",
+      "s3:ListBucketMultipartUploads",
+      "s3:PutObject"
+    ]
+    resources = [
+      aws_s3_bucket.gateway_data.arn,
+      "${aws_s3_bucket.gateway_data.arn}/*"
+    ]
+  }
+}
+
+# Create the IAM role for Firehose
+resource "aws_iam_role" "firehose_role" {
+  name               = "firehose-role"
+  assume_role_policy = data.aws_iam_policy_document.assume_role_policy.json
+}
+
+# Attach the policy to the Firehose role
+resource "aws_iam_role_policy" "firehose_role_policy" {
+  name   = "firehose-role-policy"
+  role   = aws_iam_role.firehose_role.id
+  policy = data.aws_iam_policy_document.firehose_role_policy.json
+}
+
+# Define the trust policy for the Firehose role
+data "aws_iam_policy_document" "assume_role_policy" {
+  statement {
+    actions = ["sts:AssumeRole"]
+    principals {
+      type        = "Service"
+      identifiers = ["firehose.amazonaws.com"]
+    }
+  }
+}
+
+
+resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
+    for_each = var.kinesis_streams
+    name        = "${var.project_code}_${each.value}_${var.environment}_firehose"
+    destination = "extended_s3"
+  
+    extended_s3_configuration {
+        role_arn       = aws_iam_role.firehose_role.arn
+        bucket_arn     = aws_s3_bucket.gateway_data.arn
+        buffering_size = 64
+    # https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html
+        dynamic_partitioning_configuration {
+           enabled = true
+        }
+    # Example prefix using partitionKeyFromQuery, applicable to JQ processor
+    prefix              = "data/dt=!{partitionKeyFromQuery:dt}/appid=!{partitionKeyFromQuery:appid}"
+    error_output_prefix = "errors/dt=!{partitionKeyFromQuery:dt}/appid=!{partitionKeyFromQuery:appid}/!{firehose:error-output-type}/"
+    processing_configuration {
+      enabled = true
+      # JQ processor example
+      processors {
+        type = "MetadataExtraction"
+        parameters {
+          parameter_name  = "JsonParsingEngine"
+          parameter_value = "JQ-1.6"
+        }
+        parameters {
+          parameter_name  = "MetadataExtractionQuery"
+          parameter_value = "{dt:.dt,appid:.appid}"
+        }
+      }
+    }
+  }
+  kinesis_source_configuration {
+    kinesis_stream_arn = aws_kinesis_stream.gateway-kinesis-data-streams[each.key].arn
+    role_arn           = aws_iam_role.firehose_role.arn
+  }
+}

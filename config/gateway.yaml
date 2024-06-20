@@ -8,8 +8,7 @@ authorizationconf :
         # Cache will be refreshed every 4 hours
         ttl: 14400 
 persistence:
-    datastream: "gatewaydatastream-confidential"
-    metadatastream: "gatewaymetadatastream"
-
-
+    datastream: "gateway-data-stream-confidential"
+    metadatastream: "gateway-metadata-stream"
+OpenAICreds: ${?OPENAI_API_KEY}
 
