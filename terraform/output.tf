@@ -27,3 +27,7 @@ output "azs" {
   description = "A list of availability zones specified as argument to this module"
   value       = module.vpc.azs
 }
+
+output "kinesis-stream" {
+  value = aws_kinesis_stream.kinesis-stream.id
+}

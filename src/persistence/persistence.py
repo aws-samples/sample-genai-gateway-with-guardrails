@@ -41,4 +41,6 @@ class ConcurrentPersistence:
         time_taken_to_persist = persistence_end_time - persistence_start_time
         logging.info(f"LAYER: PERSISTENCE: Finished persistence for request id {request_id} and transaction id {transaction_id} in {time_taken_to_persist:.6f} seconds. WORKERID=[{os.getpid()}]")
         
+    async def check_persistence_by_request():
+        return "Check persistence is WIP"
         

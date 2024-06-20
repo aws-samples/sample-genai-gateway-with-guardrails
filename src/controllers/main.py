@@ -13,21 +13,22 @@ from src.utils.authorizationvalidator import validate_authorization
 from src.utils.payloadschema import Payload, validate_payload
 
 
-GatewayConfig.load_config()
+
 app = FastAPI()
+GatewayConfig.load_config()
 orchestrator = GenAIOrchestrator()
-# Instantiate the GatewayConfig class to load the configuration
-authmap = GatewayConfig.get("AuthorizationMap")
+
+
 async def validate_headers(appid: str = Header(), apitoken: str=Header()):
     authorized = validate_authorization(appid, apitoken)
     if authorized:
-        logging.info(f"{appid} Authorization check succeeded")
+        logging.info(f"{appid} Authorization check succeeded. Worker ID [{os.getpid()}]")
     else:
-        raise PermissionError(f"Invalid header values for appid={appid}. Unauthorized. Ensure you use the right appid and apitoken")
+        raise PermissionError(f"Invalid header values for appid={appid}. Unauthorized. Ensure you use the right appid and apitoken. Worker ID [{os.getpid()}]")
     
 @app.exception_handler(PermissionError)
 async def permission_error_handler(request, exc):
-    logging.error(f"Permission Error: {exc}")
+    logging.error(f"Permission Error: {exc}. Worker ID [{os.getpid()}]")
     return JSONResponse(
         status_code=401,
         content={"message": str(exc)},
@@ -35,7 +36,7 @@ async def permission_error_handler(request, exc):
 
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request, exc):
-    logging.error(f"HTTP Exception: {exc}")
+    logging.error(f"HTTP Exception: {exc}. Worker ID [{os.getpid()}]")
     return JSONResponse(
         status_code=exc.status_code,
         content={"message": str(exc)},
@@ -43,7 +44,7 @@ async def http_exception_handler(request, exc):
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request, exc):
-    logging.error(f"Validation Exception: {exc}")
+    logging.error(f"Validation Exception: {exc}. Worker ID [{os.getpid()}]")
     return JSONResponse(
         status_code=400,
         content={"message": str(exc)},
@@ -54,8 +55,23 @@ async def get_stream_process(authorized=Depends(validate_headers),
                         payload: Payload = Depends(validate_payload)):
     return await orchestrator.async_streaming(payload)
 
+
+@app.post("/process")
+async def get_stream_process(authorized=Depends(validate_headers),
+                        payload: Payload = Depends(validate_payload)):
+    return await orchestrator.async_nonstreaming(payload)
+
 @app.post("/embed")
 async def get_embedding(authorized=Depends(validate_headers),
                         payload: Payload = Depends(validate_payload)):
     return await orchestrator.async_embedding(payload)
     
+@app.post("/checkpersistence")
+async def checkpersistence(authorized=Depends(validate_headers)):
+    logging.info("Checking persistence is WIP. Worker ID [{os.getpid()}]")
+    return 
+
+
+@app.get("/healthz")
+def get_health():
+    return JSONResponse(status_code=200, content={"message": "OK"})

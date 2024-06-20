@@ -99,7 +99,7 @@ class BedrockGenerator:
         ).total_seconds()
         request_id = meta_dict['requestid']
         transaction_id = meta_dict['transactionid']
-        logging.info(f"LAYER: GENERATORS: Bedrock processing time: {processing_time} for requestid: {request_id}, transactionid : {transaction_id}")
+        logging.info(f"LAYER: GENERATORS: Bedrock processing time: {processing_time} for requestid: {request_id}, transactionid : {transaction_id}. Worker ID [{os.getpid()}]")
         if mode == "stream":
             prompt_tokens, completion_tokens = await tokens_calculator.get_bedrock_stream_invocation_metrics(meta_dict, response_body)
         else:
@@ -113,4 +113,4 @@ class BedrockGenerator:
         persist_dict = meta_dict.copy()
         persist_dict['requestbody'] = request_body
         persist_dict['responsebody'] = response_body   
-        await concurrent_persistence.async_persist(persist_dict)    
+        await concurrent_persistence.async_persist(persist_dict, meta_dict)    

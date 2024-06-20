@@ -1,0 +1,168 @@
+## Endpoints to run the tests against
+streamurl: &streamurl "https://localhost:9000/streamprocess"
+embedurl: &embedurl "https://localhost:9000/embed"
+
+# Common settings for all tests
+appid: &appid "user1"
+userid: &userid "sunita"
+costcenter: &costcenter "proserve"
+custom_functions: &custom_functions
+[
+    {
+        "name": "extract_student_info",
+        "description": "Get the student information from the body of the input text",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Name of the Student"
+                },
+                "major": {
+                    "type": "string",
+                    "description": "Major of the Student"
+                },
+                "school": {
+                    "type": "string",
+                    "description": "The University name"
+                },
+                "grades": {
+                    "type": "integer",
+                    "description": "GPA of the student."
+                },
+                "club": {
+                    "type": "string",
+                    "description": "School club for extracurricular activities"
+                }
+            }
+        }
+    },
+    {
+        "name": "extract_school_info",
+        "description": "Get the school information from the body of the input text",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string",
+                    "description": "Name of the School or University"
+                },
+                "ranking": {
+                    "type": "string",
+                    "description": "QS world ranking of the school"
+                },
+                "country": {
+                    "type": "string",
+                    "description": "Country of the school"
+                },
+                "no_of_students": {
+                    "type": "integer",
+                    "description": "Number of students enrolled in the school"
+                }
+            }
+        }
+    }
+]
+
+positiveTests:
+    - 'amazon-bedrock-titan-text-express-v1'
+    - 'amazon-bedrock-titan-embed'
+    - 'amazon-bedrock-anthropic-claude-v2'
+    - 'amazon-bedrock-anthropic-claude-3-sonnet-20240229-v1'
+    - 'amazon-bedrock-anthropic-claude-3-haiku-20240307-v1'
+    - 'amazon-bedrock-meta-llama2-13b-chat-v1'
+    - 'amazon-bedrock-meta-llama3-70b-instruct-v1'
+ #  - 'openai-gpt-4o-test',
+ #  - 'openai-text-embedding-ada-002'
+ #  - 'openai-gpt-3.5-turbo'
+ #  - 'openai-gpt-4o-functioncalls',
+
+ amazon-bedrock-titan-text-express-v1:
+    url: *streamurl
+    request_payload: {
+        "requestid" : "<GENERATE REQUESTID>",
+        "requestdatetime": "<GENERATE DATE UTC>",
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "amazon-titan-text-express-v1",
+            "body": {
+                "inputText": "What is the capital of France?",
+                "textGenerationConfig": {
+                    "temperature": 0.7,
+                    "topP": 0.5,
+                    "maxTokenCount": 20,
+                    "stopSequences": []
+            }
+        },
+        "accept" : "application/json",
+        "contentType" : "application/json"
+    }
+   }
+
+amazon-bedrock-titan-embed:
+  url: *embedurl
+    request_payload: {
+        "requestid" : "<GENERATE REQUESTID>",
+        "requestdatetime": "<GENERATE DATE UTC>",
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "amazon.titan-embed-text-v1",
+            "body": {
+                "inputText": "What is the capital of France?",
+        },
+        "accept" : "application/json",
+        "contentType" : "application/json"
+    }
+    }
+
+amazon-bedrock-anthropic-claude-v2:
+    url: *streamurl
+    request_payload: {
+        "requestid" : "<GENERATE REQUESTID>",
+        "requestdatetime": "<GENERATE DATE UTC>",
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "anthropic.claude-v2:1",
+            "body": {
+                "prompt": "\n\nHuman: What is the best approach to learn about GenAI \n\nAssistant:",
+                "max_tokens_to_sample": 500,
+            },
+        "accept" : "application/json",
+        "contentType" : "application/json"
+    }
+}
+
+amazon-bedrock-anthropic-claude-3-sonnet-20240229-v1:
+    url: *streamurl
+    request_payload: {
+        "requestid" : "<GENERATE REQUESTID>",
+        "requestdatetime": "<GENERATE DATE UTC>",
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "anthropic.claude-v2:1",
+            "body": {
+                "anthropic_version": "bedrock-2023-05-31",
+                "max_tokens": 20,
+                "system": "You are a helpful assistant.",
+                "messages":[{"role": "user","content": "what is the best place to retire"}]
+            },
+        "accept" : "application/json",
+        "contentType" : "application/json"
+    }
+}

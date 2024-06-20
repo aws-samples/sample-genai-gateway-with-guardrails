@@ -10,6 +10,5 @@ authorizationconf :
 persistence:
     datastream: "gateway-data-stream-confidential"
     metadatastream: "gateway-metadata-stream"
-
-
+OpenAICreds: ${?OPENAI_API_KEY}
 

@@ -1,0 +1,123 @@
+import json
+import uuid
+import aiohttp
+import asyncio
+from datetime import datetime, timezone
+import os
+
+# route for the gateway endpoint
+route = "streamprocess" # "embed"
+url = f"https://localhost:9000/{route}"
+
+#MODEL_TO_TEST = "amazon.titan-embed-text-v1"
+#MODEL_TO_TEST = "amazon.titan-text-express-v1"
+MODEL_TO_TEST = "meta.llama3-70b-instruct-v1:0"
+#MODEL_TO_TEST = "meta.llama2-13b-chat-v1"
+#MODEL_TO_TEST = "anthropic.claude-3-sonnet-20240229-v1:0"
+#MODEL_TO_TEST = "anthropic.claude-3-haiku-20240307-v1:0"
+#MODEL_TO_TEST = "anthropic.claude-v2:1"
+
+#MODEL_TO_TEST = "anthropic.claude-3-opus-20240229-v1:0"
+
+# set the request headers
+headers = {
+    "Content-Type": "application/json",
+    "x-api-key": os.getenv("BEDROCK_GATEWAY_KEY", "not-set"),
+}
+
+appid = "user1"
+apitoken = os.environ.get("GATEWAY_TOKEN")
+
+user_prompt = "Write a very short paragraph on chatbots."
+system_prompt = "You are a chatbot expert."
+number_of_tests = 1
+
+def get_prompt():
+    payload = None
+    if MODEL_TO_TEST.startswith("amazon.titan-text"):
+        payload = {
+             "inputText":user_prompt,
+             "textGenerationConfig": {
+                 "temperature": 0.7,
+                 "topP": 0.5,
+                 "maxTokenCount": 20,
+                 "stopSequences": []
+             }
+        }
+    elif MODEL_TO_TEST.startswith("amazon.titan-embed"):
+        payload = {
+            "inputText": user_prompt
+            }
+    elif MODEL_TO_TEST.startswith("meta.llama"):
+        payload = {
+            "prompt": user_prompt,
+            "max_gen_len": 20,
+            "temperature": 0.7,
+            "top_p": 0.5
+        }  
+    elif MODEL_TO_TEST.startswith("anthropic.claude-v2"):
+        payload = {
+            "prompt": f"\n\nHuman:{user_prompt} \n\nAssistant",
+            "max_tokens_to_sample": 20,
+            "temperature": 0.7
+        }
+    elif MODEL_TO_TEST.startswith("anthropic.claude-3"):
+        payload = {
+            "anthropic_version": "bedrock-2023-05-31",
+            "max_tokens": 20,
+            "system": system_prompt,
+            "messages": [
+                {
+                    "role": "user",
+                    "content": user_prompt
+                }
+            ],
+            "temperature": 0.7
+        }    
+        
+    return payload    
+
+def generate_payload(request_number):
+    request_id = uuid.uuid4().hex
+    request_datetime = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S%z")
+    print(f"{request_number}: Request id {request_id} generated")
+    payload = get_prompt()
+    apicontext = "chatcompletions" if (route == "streamprocess") else "embeddings"
+    print(f"Sending request {payload} to {MODEL_TO_TEST} endpoint {url}") 
+    gw_request = {
+        "requestid": request_id,
+        "requestdatetime": request_datetime,
+        "appid": appid,
+        "userid": "sunita",
+        "costcenter": "proserve",
+        "provider": "amazon-bedrock",
+        "apicontext": apicontext,
+        "requestbody": {
+            "modelId": MODEL_TO_TEST,
+            "body": payload,
+            "accept": "application/json",
+            "contentType": "application/json"
+        }
+    }
+    return gw_request
+
+async def get_event():
+   gateway_headers = {'appid':appid, 'apitoken':apitoken}  
+   conn = aiohttp.TCPConnector(limit=0, ttl_dns_cache=300, verify_ssl=False)
+   async with aiohttp.ClientSession(connector=conn) as session:
+       for i in range(number_of_tests):
+           gw_request = generate_payload(i)
+           async with session.post(url, headers=gateway_headers, json=gw_request) as response:
+               if response.status == 200:
+                   if route == "streamprocess":
+                       while True:
+                           chunk = await response.content.read(1024)
+                           if not chunk:
+                               break
+                           obj = json.loads(chunk)
+                           print(obj)
+                   else: # embed
+                        result = await response.json()
+                        print(f"Response {i}: {result}")
+               else:
+                   print(f"Error: {response.status}")

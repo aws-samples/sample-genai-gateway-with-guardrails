@@ -54,3 +54,6 @@ variable "kinesis_streams" {
 }
 
 
+variable "test" {
+  
+}
