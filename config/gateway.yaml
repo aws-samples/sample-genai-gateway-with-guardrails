@@ -10,5 +10,12 @@ authorizationconf :
 persistence:
     datastream: "gateway-data-stream-confidential"
     metadatastream: "gateway-metadata-stream"
-OpenAICreds: ${?OPENAI_API_KEY}
-
+OpenAICreds: 
+    secret: 
+        ApiBase: ""
+        ApiKey: ""
+        ApiVersion: ""
+    tier: ""
+    region: ""
+    client:
+        max_retries: 3

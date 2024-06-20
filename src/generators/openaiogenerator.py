@@ -5,7 +5,7 @@ import logging
 from src.controllers.gatewayconfig import GatewayConfig
 from src.clients.openaiclient import OpenAIClient
 from src.utils.tokenscalculator import TokensCalculator
-from src.persistence import ConcurrentPersistence
+from src.persistence.persistence import ConcurrentPersistence
 from src.utils.payloadschema import Payload
 from src.utils.payloadprocessor import PayloadProcessor
 
