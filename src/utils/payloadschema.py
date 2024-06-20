@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Union, List, Optional
 from uuid import UUID
-
+from src.controllers.gatewayconfig import GatewayConfig
 from pydantic import BaseModel, validator
 
 # Include all essential qualifiers for a request as per business needs. This class defines the structure of the incoming requests to the Gateway
@@ -27,7 +27,7 @@ class Payload(BaseModel):
     @validator('requestdatetime')
     def datetime_validator(cls, value: str, values) -> str:
         try:
-            datetime.strptime(value, '%Y-%m-%d %H:%M:%S')
+            datetime.strptime(value, '%Y-%m-%dT%H:%M:%S%z')
         except ValueError:
             raise ValueError(f"Invalid datetime, requestdatetime should be a valid datetime, received {value}")
         return value
@@ -39,7 +39,7 @@ class Payload(BaseModel):
                 raise ValueError(f"Missing body in requestbody, received {value}")
         if "model" not in value.keys():
             raise ValueError(f"Missing model in requestbody, received {value}")
-        if not any(value['model'].startswith(allowedmodel) for allowedmodel in values.get('allowedmodels')):
+        if not any(value['model'].startswith(allowedmodel) for allowedmodel in GatewayConfig.get('allowedModels')):
             raise ValueError(f"Invalid model, requestbody should contain a valid model, received {value}")
         
 def validate_payload(payload: Payload) -> Payload:

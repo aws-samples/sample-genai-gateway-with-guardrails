@@ -8,7 +8,7 @@ class PayloadProcessor:
     def process(payload: Payload):
         request_body = payload.requestbody
         transaction_id = uuid.uuid4()
-        transaction_start_date = datetime.strftime(datetime.now(timezone.utc),'%Y-%m-%d %H:%M:%S')
+        transaction_start_date = datetime.strftime(datetime.now(timezone.utc),'%Y-%m-%dT%H:%M:%S%z')
         partitioning_dt = datetime.strftime(datetime.now(timezone.utc), '%Y%m%d')
         meta_dict = {
             "transactionid": str(transaction_id),

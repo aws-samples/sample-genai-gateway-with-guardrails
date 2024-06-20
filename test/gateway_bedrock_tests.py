@@ -7,7 +7,11 @@ import os
 
 # route for the gateway endpoint
 route = "streamprocess" # "embed"
-url = f"https://localhost:9000/{route}"
+#url = f"https://localhost:9000/{route}"
+url = f"https://0.0.0.0:8000/{route}"
+appid = "user1"
+apitoken = os.environ.get("GATEWAY_TOKEN")
+
 
 #MODEL_TO_TEST = "amazon.titan-embed-text-v1"
 #MODEL_TO_TEST = "amazon.titan-text-express-v1"
@@ -16,17 +20,8 @@ MODEL_TO_TEST = "meta.llama3-70b-instruct-v1:0"
 #MODEL_TO_TEST = "anthropic.claude-3-sonnet-20240229-v1:0"
 #MODEL_TO_TEST = "anthropic.claude-3-haiku-20240307-v1:0"
 #MODEL_TO_TEST = "anthropic.claude-v2:1"
-
 #MODEL_TO_TEST = "anthropic.claude-3-opus-20240229-v1:0"
 
-# set the request headers
-headers = {
-    "Content-Type": "application/json",
-    "x-api-key": os.getenv("BEDROCK_GATEWAY_KEY", "not-set"),
-}
-
-appid = "user1"
-apitoken = os.environ.get("GATEWAY_TOKEN")
 
 user_prompt = "Write a very short paragraph on chatbots."
 system_prompt = "You are a chatbot expert."
@@ -93,7 +88,7 @@ def generate_payload(request_number):
         "provider": "amazon-bedrock",
         "apicontext": apicontext,
         "requestbody": {
-            "modelId": MODEL_TO_TEST,
+            "model": MODEL_TO_TEST,
             "body": payload,
             "accept": "application/json",
             "contentType": "application/json"
@@ -103,21 +98,27 @@ def generate_payload(request_number):
 
 async def get_event():
    gateway_headers = {'appid':appid, 'apitoken':apitoken}  
-   conn = aiohttp.TCPConnector(limit=0, ttl_dns_cache=300, verify_ssl=False)
-   async with aiohttp.ClientSession(connector=conn) as session:
+   conn = aiohttp.TCPConnector(limit=0, ttl_dns_cache=300, ssl=False)
+   async with aiohttp.ClientSession(connector=conn, trust_env=True) as session:
        for i in range(number_of_tests):
            gw_request = generate_payload(i)
            async with session.post(url, headers=gateway_headers, json=gw_request) as response:
                if response.status == 200:
                    if route == "streamprocess":
                        while True:
-                           chunk = await response.content.read(1024)
+                           chunk = await response.content.readline()
                            if not chunk:
                                break
-                           obj = json.loads(chunk)
-                           print(obj)
-                   else: # embed
+                           obj = json.loads(json.loads(chunk.decode('utf-8')).get("responsebody"))
+                           yield obj
+                   else: # process or embed
                         result = await response.json()
                         print(f"Response {i}: {result}")
                else:
                    print(f"Error: {response.status}")
+
+async def main():
+    async for event in get_event():
+        print(f"Event is {event}")
+        
+asyncio.run(main())

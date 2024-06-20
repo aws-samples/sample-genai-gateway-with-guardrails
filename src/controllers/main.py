@@ -13,7 +13,7 @@ from src.utils.authorizationvalidator import validate_authorization
 from src.utils.payloadschema import Payload, validate_payload
 
 
-
+logging.basicConfig(level=logging.INFO)
 app = FastAPI()
 GatewayConfig.load_config()
 orchestrator = GenAIOrchestrator()
@@ -53,7 +53,9 @@ async def validation_exception_handler(request, exc):
 @app.post("/streamprocess")
 async def get_stream_process(authorized=Depends(validate_headers),
                         payload: Payload = Depends(validate_payload)):
-    return await orchestrator.async_streaming(payload)
+    if payload.provider == 'openai' and payload.requestbody.get("stream") is not True:
+        raise ValueError("For /streamprocess endpoint, 'stream' should be True")
+    return StreamingResponse(orchestrator.async_streaming(payload), media_type="application/x-ndjson")
 
 
 @app.post("/process")
