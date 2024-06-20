@@ -6,6 +6,9 @@ import asyncio
 from src.controllers.gatewayconfig import GatewayConfig
 import os
 
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s', handlers=[logging.StreamHandler()])
+
 class ConcurrentPersistence:
     
     async def publish_to_kinesis(self, data_dict: dict, streamname: str):
