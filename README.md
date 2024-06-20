@@ -42,6 +42,10 @@ export AWS CREDENTIALS in terminal (or using profile)
 #### start uvicorn server from the directory containing main.py (genai-gateway/src/controller)
 uvicorn main:app --host 0.0.0.0 --port 8000  --ssl-certfile=../../ssl/cert.pem --ssl-keyfile=../../ssl/key.pem  
 
+######
+To start uvicorn in debug mode, add reload and reload-dir options as below
+
+uvicorn main:app --host 0.0.0.0 --port 8000  --ssl-certfile=../../ssl/cert.pem --ssl-keyfile=../../ssl/key.pem  --reload --reload-dir=../../src
 #### Testing through client process
 To test the client, ensure you retrieve appropriate appid: apitoken combination from secrets manager. The tokens here are generated with helper_scripts/generate_access_token.py. Note: everytime the script runs, with adequate permissions, it will reset the tokens in the secrets manager for AUTHORIZATION_MAP (refer config/gateway.yaml). Use the token generation script with caution. It is recommended to have a single point of contact to execute this script for a setup and receive the token to use with the test clients
 

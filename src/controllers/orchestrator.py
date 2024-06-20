@@ -4,6 +4,9 @@ from utils.payloadschema import Payload
 from src.persistence.persistence import ConcurrentPersistence
 import logging
 
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s', handlers=[logging.StreamHandler()])
+
 openai_generator = OpenAIGenerator()
 bedrock_generator = BedrockGenerator()
 concurrent_persistence = ConcurrentPersistence()
@@ -17,6 +20,7 @@ class GenAIOrchestrator:
             logging.info("OpenAI Streaming is WIP")
             return openai_generator.async_openai_generator(payload)
         elif payload.provider == "bedrock":
+            print("Bedrock Streaming")
             return bedrock_generator.async_bedrock_stream(payload)
             
     async def async_nonstreaming(self, payload: Payload):

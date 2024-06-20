@@ -10,6 +10,9 @@ import logging
 from src.clients.bedrockclient import BedrockClient
 from src.controllers.gatewayconfig import GatewayConfig
 
+# Configure logging
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s', handlers=[logging.StreamHandler()])
+
 tokens_calculator = TokensCalculator()
 concurrent_persistence = ConcurrentPersistence()
 bedrock_client = BedrockClient()
@@ -57,6 +60,7 @@ class BedrockGenerator:
         logging.info(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         output_stream = await bedrock_client.invoke_bedrock_stream(request_body, request_id, transaction_id)
         response_list=[]
+        print(f"Output Stream is {output_stream}")
         async for response_chunk in output_stream:
             item_dict = response_chunk.decode('utf-8')
             if item_dict:
