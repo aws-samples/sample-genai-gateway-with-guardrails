@@ -1,0 +1,4 @@
+*.pyc
+*.pyo
+.terraform.lock.hcl
+.venv
