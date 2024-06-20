@@ -2,3 +2,5 @@
 *.pyo
 .terraform.lock.hcl
 .venv
+ssl
+app_token_mapping.json

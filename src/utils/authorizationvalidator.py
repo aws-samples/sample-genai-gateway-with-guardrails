@@ -7,6 +7,7 @@ from fastapi import HTTPException
 import json
 from botocore.exceptions import ClientError
 
+
 secretsConf = GatewayConfig.get("authorizationconf")
 
 
@@ -36,8 +37,8 @@ def validate_authorization(appid: str, secret: str):
     approvedapplst = fetch_authorized_apps()
     end_time = time.perf_counter()
     authorized = False
-    for app in approvedapplst:
-        if appid == app['appid'] and secret == app['apitoken']:
+    for k,v in approvedapplst.items():
+        if k == appid and v == secret:
             authorized = True
             break
         else:

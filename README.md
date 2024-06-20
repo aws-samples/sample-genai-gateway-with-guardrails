@@ -1,6 +1,10 @@
 # Genai Gateway
 Scalable MultiLLM Deployment Platform with Auditing, Monitoring and Analytics capabilities
-
+GenAI Gateway uses: 
+    * NGinx to receive incoming user requests
+    * Gunicorn is a Python WSGI (Web Server Gateway Interface) HTTP server that is commonly used to serve Python web applications in production environments. It is a robust and high-performance server that can handle multiple worker processes and concurrent requests efficiently.
+    * Uvicorn to provide lightweight and asynchronous request handling
+    * FASTAPI to serve the actual requests at the application layer
 
 ## Setting up the Gateway Container
 The Gateway container includes following elements:
@@ -22,9 +26,25 @@ docker build --pull --rm -f "dockerfile" -t genaigateway:latest "." --progress=p
 docker run -it -p 9000:8443 genaigateway:latest
 
 
-## Testing using uvicorn process
+## Testing using uvicorn process (bypasses NGInx, Docker and Gunicorn)
 #### set the path to allow searching in present and parent directories
-export PATH=$PATH:./:../../:../
 export PYTHONPATH=$PYTHONPATH:./:../../:../
-#### start uvicorn server
-uvicorn main:app --host 0.0.0.0 --port 8000
+
+To start uvicorn server with ssl enabled, we need to generate self-signed SSL certificate. To do so, follow the below steps:
+
+* mkdir ssl; cd ssl
+##### Below command generates a 2048-bit RSA private key and saves it to the private.key in file in the current directory.
+* openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/C=US/ST=California/L=San Francisco/O=Example Company/OU=IT Department/CN=localhost"
+
+##### The above command will generate a cert.pem and a key.pem in ssl folder created earlier
+export AWS CREDENTIALS in terminal (or using profile)
+
+#### start uvicorn server from the directory containing main.py (genai-gateway/src/controller)
+uvicorn main:app --host 0.0.0.0 --port 8000  --ssl-certfile=../../ssl/cert.pem --ssl-keyfile=../../ssl/key.pem  
+
+#### Testing through client process
+To test the client, ensure you retrieve appropriate appid: apitoken combination from secrets manager. The tokens here are generated with helper_scripts/generate_access_token.py. Note: everytime the script runs, with adequate permissions, it will reset the tokens in the secrets manager for AUTHORIZATION_MAP (refer config/gateway.yaml). Use the token generation script with caution. It is recommended to have a single point of contact to execute this script for a setup and receive the token to use with the test clients
+
+cd test;
+export GATEWAY_TOKEN=<token mapped to the appid in secrets manager>
+python gateway_bedrock_tests.py

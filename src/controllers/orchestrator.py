@@ -15,23 +15,23 @@ class GenAIOrchestrator:
     def async_streaming(self, payload: Payload):
         if payload.provider == "openai-streaming":
             logging.info("OpenAI Streaming is WIP")
-            openai_generator.async_openai_generator(payload)
+            return openai_generator.async_openai_generator(payload)
         elif payload.provider == "bedrock":
-            bedrock_generator.async_bedrock_stream(payload)
+            return bedrock_generator.async_bedrock_stream(payload)
             
     async def async_nonstreaming(self, payload: Payload):
         if payload.provider == "openai":
             logging.info("OpenAI Non-Streaming is WIP")
-            openai_generator.async_openai(payload)
+            return await openai_generator.async_openai(payload)
         elif payload.provider == "bedrock":
-            bedrock_generator.async_bedrock(payload)   
+            return await bedrock_generator.async_bedrock(payload)   
             
     async def async_embedding(self, payload: Payload):
         if payload.provider == "azure-openai":
             logging.info("Azure OpenAI Streaming is WIP")
-            openai_generator.async_openai_embedding(payload)
+            return await openai_generator.async_openai_embedding(payload)
         elif payload.provider == "bedrock":
-            bedrock_generator.async_bedrock(payload)
+            return await bedrock_generator.async_bedrock(payload)
             
     async def check_persistence_by_request(self,requestid: str):
         return await concurrent_persistence.check_persistence_by_request(requestid)                     
