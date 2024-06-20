@@ -23,7 +23,8 @@ docker run -it -p 9000:8443 genaigateway:latest
 
 
 ## Testing using uvicorn process
-# set the path to allow searching in present and parent directories
+#### set the path to allow searching in present and parent directories
 export PATH=$PATH:./:../../:../
 export PYTHONPATH=$PYTHONPATH:./:../../:../
+#### start uvicorn server
 uvicorn main:app --host 0.0.0.0 --port 8000
