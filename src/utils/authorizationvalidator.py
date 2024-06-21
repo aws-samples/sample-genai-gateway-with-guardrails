@@ -6,7 +6,8 @@ import logging
 from fastapi import HTTPException
 import json
 from botocore.exceptions import ClientError
-
+import os
+from src.controllers.gatewayconfig import GatewayConfig
 
 secretsConf = GatewayConfig.get("authorizationconf")
 
@@ -20,7 +21,11 @@ def fetch_authorized_apps():
     """
     session = boto3.session.Session()
     client = session.client(
-        service_name='secretsmanager'
+                            service_name='secretsmanager',
+                            region_name=GatewayConfig.get("deployment_region"), 
+                            aws_access_key_id=os.environ.get("AWS_ACCESS_KEY_ID"), 
+                            aws_secret_access_key=os.environ.get("AWS_SECRET_ACCESS_KEY"), 
+                            aws_session_token=os.environ.get("AWS_SESSION_TOKEN")
     )
     try:
         logging.info("Fetching authorized apps from secrets manager")
@@ -47,4 +52,5 @@ def validate_authorization(appid: str, secret: str):
         logging.info(f"{appid} Authorized")
     else: 
         logging.warning(f"{appid} Unauthorized, please ensure the header has apitoken corresponding to the appid provided") 
-    return authorized       
+    return authorized   
+   # return True    

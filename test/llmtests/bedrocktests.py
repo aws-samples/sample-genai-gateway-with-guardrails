@@ -63,7 +63,7 @@ async def get_prompt(MODEL_TO_TEST):
 
 
 async def invoke_bedrock_stream_test(bedrock_model, payload):
-    async with session.create_client("bedrock-runtime", region_name="us-west-2") as client:
+    async with session.create_client("bedrock-runtime", region_name="us-east-1") as client:
             response = await client.invoke_model_with_response_stream(
                 modelId=bedrock_model,
                 body=json.dumps(payload),
@@ -78,9 +78,17 @@ async def invoke_bedrock_stream_test(bedrock_model, payload):
                     print(chunk.decode("utf-8"), end="", flush=True)
                     yield chunk.decode("utf-8")
        
-            
+async def whatismyrole():
+    async with session.create_client("sts", region_name="us-west-2") as client:
+        try:
+            response = await client.get_caller_identity()
+            print(f"Assumed role ARN: {response['Arn']}")
+        except ClientError as e:
+            print(f"Error getting caller identity: {e}")         
             
 async def main():
+    myrole = await whatismyrole()
+    print(f"Role: {myrole}")
     for i in range(number_of_tests):
         payload = await get_prompt(bedrock_model)
         async for chunk in invoke_bedrock_stream_test(bedrock_model, payload):
