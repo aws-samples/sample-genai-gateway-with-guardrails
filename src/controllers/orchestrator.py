@@ -1,6 +1,6 @@
 from src.generators.openaiogenerator import OpenAIGenerator
-from generators.bedrockgenerator import BedrockGenerator
-from utils.payloadschema import Payload
+from src.generators.bedrockgenerator import BedrockGenerator
+from src.utils.payloadschema import Payload
 from src.persistence.persistence import ConcurrentPersistence
 import logging
 

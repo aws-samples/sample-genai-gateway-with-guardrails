@@ -82,3 +82,7 @@ async def checkpersistence(authorized=Depends(validate_headers)):
 @app.get("/healthz")
 def get_health():
     return JSONResponse(status_code=200, content={"message": "OK"})
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000)

@@ -1,8 +1,9 @@
 version: 1.0
+deployment_region: us-east-1
 allowedProviders: ["amazon-bedrock", "azure-openai", "meta"]
 allowedModels : ["amazon.titan-text", "amazon.titan-embed", "gpt-35-turbo", "gpt-4-32k", "gpt-35-turbo-16k", "meta.llama3-70b-instruct-v1:0"]
 authorizationconf : 
-    genaigateway_access_list: "genaigateway_access_list_dev" # Need to bring this as ENV variable
+    genaigateway_access_list: "genaigateway_access_list_dev" # ${AUTHORIZATION_MAP}
     cache: 
         size: 1024
         # Cache will be refreshed every 4 hours

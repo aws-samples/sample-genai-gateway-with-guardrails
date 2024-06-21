@@ -13,10 +13,14 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s: %(mes
 class BedrockClient:
     def __init__(self):
         pass
+
     
     async def invoke_bedrock_stream(self, request_body, request_id, transaction_id):
         session = aioboto3.Session()
-        async with session.client(service_name="bedrock-runtime") as bedrock_client:
+        async with session.client(service_name="bedrock-runtime", region_name=GatewayConfig.get("deployment_region"), 
+                                  aws_access_key_id=os.environ.get("AWS_ACCESS_KEY_ID"), 
+                                  aws_secret_access_key=os.environ.get("AWS_SECRET_ACCESS_KEY"), 
+                                  aws_session_token="AWS_SESSION_TOKEN") as bedrock_client:
             try:
                 modelId = request_body.get("model")
                 body = json.dumps(request_body.get("body"))
@@ -53,7 +57,11 @@ class BedrockClient:
             
         async def invoke_bedrock(self, request_body, request_id, transaction_id):
             session = aioboto3.Session()
-            async with session.client(service_name="bedrock-runtime") as bedrock_client:
+            async with session.client(service_name="bedrock-runtime",
+                                  region_name=GatewayConfig.get("deployment_region"), 
+                                  aws_access_key_id=os.environ.get("AWS_ACCESS_KEY_ID"), 
+                                  aws_secret_access_key=os.environ.get("AWS_SECRET_ACCESS_KEY"), 
+                                  aws_session_token="AWS_SESSION_TOKEN") as bedrock_client: 
                 try:
                     modelId = request_body.get("model")
                     body = json.dumps(request_body.get("body"))

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import os
 
 # route for the gateway endpoint
-route = "streamprocess" #"process" #"embed" # 
+route ="embed" #"process"#"streamprocess" #  # 
 #url = f"https://localhost:9000/{route}"
 url = f"https://0.0.0.0:8000/{route}"
 appid = "user1"
@@ -114,7 +114,7 @@ async def get_event():
                            yield obj
                    else: # process or embed
                         result = await response.json()
-                        print(f"Response {i}: {result}")
+                        print(f"Response {i}: {type(result)}")
                else:
                    print(f"Error: {response.status}")
 

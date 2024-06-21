@@ -37,10 +37,17 @@ To start uvicorn server with ssl enabled, we need to generate self-signed SSL ce
 * openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/C=US/ST=California/L=San Francisco/O=Example Company/OU=IT Department/CN=localhost"
 
 ##### The above command will generate a cert.pem and a key.pem in ssl folder created earlier
-export AWS CREDENTIALS in terminal (or using profile)
+########export AWS CREDENTIALS in terminal (or ensure these environment variables are available and valid using profile)
+
+export AWS_ACCESS_KEY_ID=
+
+export AWS_SECRET_ACCESS_KEY=
+
+export AWS_SESSION_TOKEN=
+
 
 #### start uvicorn server from the directory containing main.py (genai-gateway/src/controller)
-uvicorn main:app --host 0.0.0.0 --port 8000  --ssl-certfile=../../ssl/cert.pem --ssl-keyfile=../../ssl/key.pem  
+uvicorn main:app --host 0.0.0.0 --port 8000  --ssl-certfile=../../ssl/cert.pem --ssl-keyfile=../../ssl/key.pem  --log-level=debug
 
 ######
 To start uvicorn in debug mode, add reload and reload-dir options as below
