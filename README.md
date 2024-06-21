@@ -37,7 +37,8 @@ To start uvicorn server with ssl enabled, we need to generate self-signed SSL ce
 * openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/C=US/ST=California/L=San Francisco/O=Example Company/OU=IT Department/CN=localhost"
 
 ##### The above command will generate a cert.pem and a key.pem in ssl folder created earlier
-########export AWS CREDENTIALS in terminal (or ensure these environment variables are available and valid using profile)
+######## export AWS CREDENTIALS in terminal (or ensure these environment variables are available and valid using profile)
+######## NOTE: This process will need to adapt once deployment to ECS and automation is in place.
 
 export AWS_ACCESS_KEY_ID=
 
