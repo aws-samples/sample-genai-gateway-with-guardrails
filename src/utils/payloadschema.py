@@ -32,8 +32,17 @@ class Payload(BaseModel):
             raise ValueError(f"Invalid datetime, requestdatetime should be a valid datetime, received {value}")
         return value
     
+    @validator('provider')
+    def provider_validator(cls, value: str) -> str:
+        if value not in GatewayConfig.get('allowedProviders'):
+            raise ValueError(f"Invalid provider, received {value}")
+        return value
+    
     @validator('requestbody')
     def appid_validator(cls, value: dict, values) -> str:
+        if values.get('provider') == 'openai': # or values.get('provider') == 'anthropic': - Need to explore if we want to validate payload similar to openai since anthropic now has messages api in use
+            if "messages" not in value.keys() and ("input" not in value.keys()):
+                raise ValueError(f"Missing messages in requestbody, received {value}")
         if values.get('provider') == 'amazon-bedrock':
             if "body" not in value.keys():
                 raise ValueError(f"Missing body in requestbody, received {value}")
@@ -41,6 +50,7 @@ class Payload(BaseModel):
             raise ValueError(f"Missing model in requestbody, received {value}")
         if not any(value['model'].startswith(allowedmodel) for allowedmodel in GatewayConfig.get('allowedModels')):
             raise ValueError(f"Invalid model, requestbody should contain a valid model, received {value}")
-        
+        return value
+    
 def validate_payload(payload: Payload) -> Payload:
     return payload    

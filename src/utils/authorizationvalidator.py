@@ -2,7 +2,7 @@ from src.controllers.gatewayconfig import GatewayConfig
 from cachetools.func import ttl_cache
 import time
 import boto3
-import logging
+from src.utils.gatewaylogger import Glogger
 from fastapi import HTTPException
 import json
 from botocore.exceptions import ClientError
@@ -28,10 +28,10 @@ def fetch_authorized_apps():
                             aws_session_token=os.environ.get("AWS_SESSION_TOKEN")
     )
     try:
-        logging.info("Fetching authorized apps from secrets manager")
+        Glogger.log("Fetching authorized apps from secrets manager")
         get_secret_value_response = client.get_secret_value(SecretId=secretsConf["genaigateway_access_list"])
     except ClientError as e:
-        logging.error(e)
+        Glogger.log(f"ERROR: {e}")
         raise HTTPException(status_code=500, detail="Internal Server Error")
     secretmap = json.loads(get_secret_value_response['SecretString'])
     return secretmap
@@ -49,8 +49,7 @@ def validate_authorization(appid: str, secret: str):
         else:
             continue
     if authorized:
-        logging.info(f"{appid} Authorized")
+        Glogger.log(f"{appid} Authorized")
     else: 
-        logging.warning(f"{appid} Unauthorized, please ensure the header has apitoken corresponding to the appid provided") 
+        Glogger.log(f"{appid} Unauthorized, please ensure the header has apitoken corresponding to the appid provided") 
     return authorized   
-   # return True    

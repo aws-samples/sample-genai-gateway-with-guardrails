@@ -85,10 +85,14 @@ async def whatismyrole():
             print(f"Assumed role ARN: {response['Arn']}")
         except ClientError as e:
             print(f"Error getting caller identity: {e}")         
-            
-async def main():
-    myrole = await whatismyrole()
-    print(f"Role: {myrole}")
+
+async def get_model_list():
+    async with session.create_client("bedrock", region_name="us-east-1") as client:
+        response = await client.list_foundation_models()
+        print(f"Available models: {response['modelSummaries']}")
+        return response['modelSummaries']
+
+async def run_tests():
     for i in range(number_of_tests):
         payload = await get_prompt(bedrock_model)
         async for chunk in invoke_bedrock_stream_test(bedrock_model, payload):
@@ -97,4 +101,13 @@ async def main():
         #     response = await invoke_bedrock(bedrock_model, payload)
         #     print(f"Response from Bedrock: {response}")
 
+            
+async def main():
+    #await run_tests()
+    myrole = await whatismyrole()
+    print(f"Role: {myrole}")
+    model_list = await get_model_list()
+    for index, model in enumerate(model_list):
+       print(f"Model {index}: {model['modelArn']}")
+ 
 asyncio.run(main())

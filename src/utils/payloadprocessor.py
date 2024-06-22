@@ -8,12 +8,12 @@ class PayloadProcessor:
     def process(payload: Payload):
         request_body = payload.requestbody
         transaction_id = uuid.uuid4()
-        transaction_start_date = datetime.strftime(datetime.now(timezone.utc),'%Y-%m-%dT%H:%M:%S%z')
+        transaction_start_date = datetime.now(timezone.utc)
         partitioning_dt = datetime.strftime(datetime.now(timezone.utc), '%Y%m%d')
         meta_dict = {
             "transactionid": str(transaction_id),
             "dt":partitioning_dt,
-            "transactionstartdate": transaction_start_date,
+            "transactionstartdate": transaction_start_date.strftime(GatewayConfig.get("dateformat","%Y-%m-%d %H:%M:%S%z")),
             "requestid":payload.requestid,
             "requestdatetime":payload.requestdatetime,
             "appid": payload.appid,
