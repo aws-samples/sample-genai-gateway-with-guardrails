@@ -6,12 +6,9 @@ from src.utils.payloadprocessor import PayloadProcessor
 from src.utils.payloadschema import Payload
 from src.utils.tokenscalculator import TokensCalculator
 from src.persistence.persistence import ConcurrentPersistence
-import logging
 from src.clients.bedrockclient import BedrockClient
 from src.controllers.gatewayconfig import GatewayConfig
-
-# Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s', handlers=[logging.StreamHandler()])
+from src.utils.gatewaylogger import Glogger
 
 tokens_calculator = TokensCalculator()
 concurrent_persistence = ConcurrentPersistence()
@@ -32,11 +29,11 @@ class BedrockGenerator:
         request_id = meta_dict['requestid']
         transaction_id = meta_dict['transactionid']
         mode = "non-stream"
-        logging.info(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
+        Glogger.log(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         response_headers, output = await bedrock_client.invoke_bedrock(request_body, request_id, transaction_id)
         response = meta_dict.copy()
         response['responsebody'] = output
-        logging.info(f"LAYER: GENERATORS: Finished processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
+        Glogger.log(f"LAYER: GENERATORS: Finished processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         await self.post_process_publish(request_body,
                                         response_headers,
                                         output,
@@ -57,19 +54,20 @@ class BedrockGenerator:
         request_id = meta_dict['requestid']
         transaction_id = meta_dict['transactionid']
         mode = "stream"
-        logging.info(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
-        output_stream = await bedrock_client.invoke_bedrock_stream(request_body, request_id, transaction_id)
+        Glogger.log(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
+        output_stream = bedrock_client.invoke_bedrock_stream(request_body, request_id, transaction_id)
         response_list=[]
-        print(f"Output Stream is {output_stream}")
-        async for response_chunk in output_stream:
-            item_dict = response_chunk.decode('utf-8')
-            if item_dict:
-                response_list.append(item_dict)
-            resp_dict = meta_dict.copy()
-            resp_dict['responsebody'] = item_dict
-            yield json.dumps(resp_dict) + '\n'
-
-        logging.info(f"LAYER: GENERATORS: Finished processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
+        if output_stream is not None:
+            async for response_chunk in output_stream:
+                item_dict = response_chunk.decode('utf-8')
+                if item_dict:
+                    response_list.append(item_dict)
+                resp_dict = meta_dict.copy()
+                resp_dict['responsebody'] = item_dict
+                yield json.dumps(resp_dict) + '\n'
+        else:
+            pass
+        Glogger.log(f"LAYER: GENERATORS: Finished processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         await self.post_process_publish(request_body,
                                         None,
                                         response_list,
@@ -77,6 +75,7 @@ class BedrockGenerator:
                                         transaction_start_time,
                                         mode
                                         )   
+        
         
     async def post_process_publish(self, 
                                    request_body: Any,
@@ -103,7 +102,7 @@ class BedrockGenerator:
         ).total_seconds()
         request_id = meta_dict['requestid']
         transaction_id = meta_dict['transactionid']
-        logging.info(f"LAYER: GENERATORS: Bedrock processing time: {processing_time} for requestid: {request_id}, transactionid : {transaction_id}. Worker ID [{os.getpid()}]")
+        Glogger.log(f"LAYER: GENERATORS: Bedrock processing time: {processing_time} for requestid: {request_id}, transactionid : {transaction_id}. Worker ID [{os.getpid()}]")
         if mode == "stream":
             prompt_tokens, completion_tokens = await tokens_calculator.get_bedrock_stream_invocation_metrics(meta_dict, response_body)
         else:
@@ -112,9 +111,9 @@ class BedrockGenerator:
         meta_dict['prompttokens'] = prompt_tokens
         meta_dict['completiontokens'] = completion_tokens
         meta_dict['processingtime'] = processing_time
-        meta_dict['transactionendtime'] = transaction_end_time.strftime("%Y-%m-%d %H:%M:%S")
+        meta_dict['transactionendtime'] = transaction_end_time.strftime(GatewayConfig.get("dateformat","%Y-%m-%d %H:%M:%S%z"))
         
         persist_dict = meta_dict.copy()
         persist_dict['requestbody'] = request_body
         persist_dict['responsebody'] = response_body   
-        await concurrent_persistence.async_persist(persist_dict, meta_dict)    
+        await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)    

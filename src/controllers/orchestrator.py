@@ -2,10 +2,8 @@ from src.generators.openaiogenerator import OpenAIGenerator
 from src.generators.bedrockgenerator import BedrockGenerator
 from src.utils.payloadschema import Payload
 from src.persistence.persistence import ConcurrentPersistence
-import logging
+from src.utils.gatewaylogger import Glogger
 
-# Configure logging
-logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s: %(message)s', handlers=[logging.StreamHandler()])
 
 openai_generator = OpenAIGenerator()
 bedrock_generator = BedrockGenerator()
@@ -17,24 +15,26 @@ class GenAIOrchestrator:
     
     def async_streaming(self, payload: Payload):
         if payload.provider == "openai-streaming":
-            logging.info("OpenAI Streaming is WIP")
+            Glogger.log("LAYER: ORCHESTRATOR: OpenAI Streaming is WIP. Worker ID [{os.getpid()}]")
             return openai_generator.async_openai_generator(payload)
-        elif payload.provider == "bedrock":
-            print("Bedrock Streaming")
+        elif payload.provider == "amazon-bedrock":
+            Glogger.log("LAYER: ORCHESTRATOR: Bedrock Streaming. Worker ID [{os.getpid()}]")
             return bedrock_generator.async_bedrock_stream(payload)
             
     async def async_nonstreaming(self, payload: Payload):
         if payload.provider == "openai":
-            logging.info("OpenAI Non-Streaming is WIP")
+            Glogger.log("LAYER: ORCHESTRATOR: OpenAI Non-Streaming is WIP. Worker ID [{os.getpid()}]")
             return await openai_generator.async_openai(payload)
-        elif payload.provider == "bedrock":
+        elif payload.provider == "amazon-bedrock":
+            Glogger.log("LAYER: ORCHESTRATOR: Bedrock Non Streaming. Worker ID [{os.getpid()}]")
             return await bedrock_generator.async_bedrock(payload)   
             
     async def async_embedding(self, payload: Payload):
         if payload.provider == "azure-openai":
-            logging.info("Azure OpenAI Streaming is WIP")
+            Glogger.log("LAYER: ORCHESTRATOR: Azure OpenAI Streaming is WIP. Worker ID [{os.getpid()}]")
             return await openai_generator.async_openai_embedding(payload)
-        elif payload.provider == "bedrock":
+        elif payload.provider == "amazon-bedrock":
+            Glogger.log("LAYER: ORCHESTRATOR: Bedrock Embedding. Worker ID [{os.getpid()}]")
             return await bedrock_generator.async_bedrock(payload)
             
     async def check_persistence_by_request(self,requestid: str):

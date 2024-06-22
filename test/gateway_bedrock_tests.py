@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import os
 
 # route for the gateway endpoint
-route ="embed" #"process"#"streamprocess" #  # 
+route ="process"#"embed" #"streamprocess" #  # 
 #url = f"https://localhost:9000/{route}"
 url = f"https://0.0.0.0:8000/{route}"
 appid = "user1"
@@ -14,13 +14,13 @@ apitoken = os.environ.get("GATEWAY_TOKEN")
 
 
 #MODEL_TO_TEST = "amazon.titan-embed-text-v1"
-MODEL_TO_TEST = "amazon.titan-text-express-v1"
-#MODEL_TO_TEST = "meta.llama3-70b-instruct-v1:0"
+#MODEL_TO_TEST = "amazon.titan-text-express-v1"
+MODEL_TO_TEST = "meta.llama3-70b-instruct-v1:0"
 #MODEL_TO_TEST = "meta.llama2-13b-chat-v1"
-#MODEL_TO_TEST = "anthropic.claude-3-sonnet-20240229-v1:0"
+#MODEL_TO_TEST = "anthropic.claude-3-sonnet-20240229-v1:0" 
 #MODEL_TO_TEST = "anthropic.claude-3-haiku-20240307-v1:0"
 #MODEL_TO_TEST = "anthropic.claude-v2:1"
-#MODEL_TO_TEST = "anthropic.claude-3-opus-20240229-v1:0"
+#MODEL_TO_TEST = "anthropic.claude-3-opus-20240229-v1:0"  --- Not available
 
 
 user_prompt = "Write a very short paragraph on chatbots."
@@ -48,7 +48,7 @@ def get_prompt():
             "prompt": user_prompt,
             "max_gen_len": 20,
             "temperature": 0.7,
-            "top_p": 0.5
+            #"top_p": 0.5 
         }  
     elif MODEL_TO_TEST.startswith("anthropic.claude-v2"):
         payload = {
@@ -67,7 +67,7 @@ def get_prompt():
                     "content": user_prompt
                 }
             ],
-            "temperature": 0.7
+            #"temperature": 0.7
         }    
         
     return payload    
@@ -103,7 +103,7 @@ async def get_event():
        for i in range(number_of_tests):
            gw_request = generate_payload(i)
            async with session.post(url, headers=gateway_headers, json=gw_request) as response:
-               print(f"Response status {response.status} and response is {response}")
+               print(f"Response status {response.status}")
                if response.status == 200:
                    if route == "streamprocess":
                        while True:
@@ -114,7 +114,7 @@ async def get_event():
                            yield obj
                    else: # process or embed
                         result = await response.json()
-                        print(f"Response {i}: {type(result)}")
+                        print(f"Response {i}: {result.get('responsebody')}")
                else:
                    print(f"Error: {response.status}")
 

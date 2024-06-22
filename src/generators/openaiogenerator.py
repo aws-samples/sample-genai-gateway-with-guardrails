@@ -48,7 +48,7 @@ class OpenAIGenerator:
         prompt_tokens = await tokens_calculator.get_openai_completion_tokens(request_body.get("messages"))
         meta_dict['prompttokens'] = prompt_tokens
         meta_dict['completiontokens'] = completion_tokens
-        meta_dict['transactionendtime'] = transaction_end_datetime.strftime("%Y-%m-%d %H:%M:%S")
+        meta_dict['transactionendtime'] = transaction_end_datetime.strftime(GatewayConfig.get("dateformat","%Y-%m-%d %H:%M:%S%z"))
         meta_dict['processingtime'] = processing_time
         logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         persist_dict = meta_dict.copy()
@@ -56,7 +56,7 @@ class OpenAIGenerator:
         persist_dict['responsebody'] = response_list
         
         try:
-            await concurrent_persistence.async_persist(persist_dict, meta_dict)
+            await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
         except Exception as e:
             error_type = e.__class__.__name__
             logging.error(f"LAYER: GENERATORS: Error: of type {error_type} while persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
@@ -75,7 +75,7 @@ class OpenAIGenerator:
         output_dict = output.model_dump()
         meta_dict['prompttokens'] = output_dict['usage']['prompt_tokens']
         meta_dict['completiontokens'] = output_dict['usage']['completion_tokens']
-        meta_dict['transactionendtime'] = transaction_end_datetime.strftime("%Y-%m-%d %H:%M:%S")
+        meta_dict['transactionendtime'] = transaction_end_datetime.strftime(GatewayConfig.get("dateformat","%Y-%m-%d %H:%M:%S%z"))
         meta_dict['processingtime'] = processing_time
         logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         persist_dict = meta_dict.copy()
@@ -83,7 +83,7 @@ class OpenAIGenerator:
         persist_dict['requestbody'] = request_body
         persist_dict['responsebody'] = output_dict
         try:
-            await concurrent_persistence.async_persist(persist_dict, meta_dict)
+            await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
         except Exception as e:
             error_type = e.__class__.__name__
             logging.error(f"LAYER: GENERATORS: Error: of type {error_type} while persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
@@ -102,7 +102,7 @@ class OpenAIGenerator:
         processing_time = (transaction_end_datetime - transaction_start_datetime).total_seconds()
         logging.info(f"LAYER: GENERATORS: OpenAI processing time: {processing_time} for requestid: {request_id}, transactionid : {transaction_id}. Worker ID [{os.getpid()}]")
         meta_dict['promptokens'] = output_dict['usage']['prompt_tokens']
-        meta_dict['transactionendtime'] = transaction_end_datetime.strftime("%Y-%m-%d %H:%M:%S")
+        meta_dict['transactionendtime'] = transaction_end_datetime.strftime(GatewayConfig.get("dateformat","%Y-%m-%d %H:%M:%S%z"))
         meta_dict['processingtime'] = processing_time
         response = meta_dict.copy()
         response['responsebody'] = output_dict
@@ -111,7 +111,7 @@ class OpenAIGenerator:
         persist_dict['responsebody'] = output_dict
         logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         try:
-            await concurrent_persistence.async_persist(persist_dict, meta_dict)
+            await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
         except Exception as e:
             error_type = e.__class__.__name__
             logging.error(f"LAYER: GENERATORS: Error: of type {error_type} while persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")

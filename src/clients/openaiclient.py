@@ -5,7 +5,7 @@ import openai
 from fastapi import HTTPException
 from openai import AsyncAzureOpenAI
 from src.controllers.gatewayconfig import GatewayConfig
-import logging
+from src.utils.gatewaylogger import Glogger
 
 creds = GatewayConfig.get("OpenAICreds").get("secret")
 openai_tier = GatewayConfig.get("OpenAICreds").get("tier")
@@ -37,7 +37,7 @@ class OpenAIClient:
         full_model = f"{base_model}-{openai_tier}-{openai_region}"
         
         try:
-            logging.info(f"LAYER: CLIENTS: Invoking OpenAI model: {full_model} for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
+            Glogger.log(f"LAYER: CLIENTS: Invoking OpenAI model: {full_model} for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
             if functions:
                 function_call = request_body.get("function_call",'auto')
                 output = await self.client.acreate_chat_completion(
@@ -61,7 +61,7 @@ class OpenAIClient:
                     seed=seed,
                     max_tokens=max_tokens
                 )
-            logging.info(f"LAYER: CLIENTS: OpenAI model: {full_model} invoked successfully for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
+            Glogger.log(f"LAYER: CLIENTS: OpenAI model: {full_model} invoked successfully for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
             return output
         except (openai.APIConnectionError,
                 openai.APIError,
@@ -77,10 +77,10 @@ class OpenAIClient:
                 #openai.DeploymentNotFoundError, trying to capture this as we have noticed this in real systems. However this 
                 openai.APIError) as e:
             error_type = e.__class__.__name__
-            logging.error(f"LAYER: CLIENTS: OpenAI model: {full_model} invocation failed for the requestid {request_id} and transactionid {transaction_id} with error {e}. Worker ID [{os.getpid()}]")
+            Glogger.log(f"ERROR: LAYER: CLIENTS: OpenAI model: {full_model} invocation failed for the requestid {request_id} and transactionid {transaction_id} with error {e}. Worker ID [{os.getpid()}]")
             raise HTTPException(status_code=500, detail=f"error_type = {error_type} with cause {str(e)}")
         except Exception as e:
-            logging.error(f"LAYER: CLIENTS: OpenAI model: {full_model} invocation failed for the requestid {request_id} and transactionid {transaction_id} with error {e}. Worker ID [{os.getpid()}]")
+            Glogger.log(f"ERROR: LAYER: CLIENTS: OpenAI model: {full_model} invocation failed for the requestid {request_id} and transactionid {transaction_id} with error {e}. Worker ID [{os.getpid()}]")
             raise HTTPException(status_code=500, detail=str(e))
         finally:
             await http_client.aclose()
@@ -88,7 +88,7 @@ class OpenAIClient:
         
             
     async def invoke_openai_embeddings(self, request_body, request_id, transaction_id):   
-        logging.info(f"LAYER: CLIENTS: Invoking OpenAI embeddings model for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
+        Glogger.log(f"LAYER: CLIENTS: Invoking OpenAI embeddings model for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         input_texts = request_body.get("input")
         base_model = request_body.get("model") 
         full_model = f"{base_model}-{openai_tier}-{openai_region}"
@@ -107,11 +107,11 @@ class OpenAIClient:
         if dimensions is not None:
             embed_args['dimensions'] = dimensions
         try:
-            logging.info(f"LAYER: CLIENTS: Invoking OpenAI embeddings model for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
+            Glogger.log(f"LAYER: CLIENTS: Invoking OpenAI embeddings model for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
             output = await self.client.embeddings.create(
                 **embed_args
             )    
-            logging.info(f"LAYER: CLIENTS: OpenAI embeddings model invoked successfully for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
+            Glogger.log(f"LAYER: CLIENTS: OpenAI embeddings model invoked successfully for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
             return output
         except (openai.APIConnectionError,
             openai.APIError,
@@ -127,10 +127,10 @@ class OpenAIClient:
             #openai.DeploymentNotFoundError, trying to capture this as we have noticed this in real systems. However this 
             openai.APIError) as e:
             error_type = e.__class__.__name__
-            logging.error(f"LAYER: CLIENTS: OpenAI model: {full_model} invocation failed for the requestid {request_id} and transactionid {transaction_id} with error {e}. Worker ID [{os.getpid()}]")
+            Glogger.log(f"ERROR: LAYER: CLIENTS: OpenAI model: {full_model} invocation failed for the requestid {request_id} and transactionid {transaction_id} with error {e}. Worker ID [{os.getpid()}]")
             raise HTTPException(status_code=500, detail=f"error_type = {error_type} with cause {str(e)}")
         except Exception as e:
-            logging.error(f"LAYER: CLIENTS: OpenAI model: {full_model} invocation failed for the requestid {request_id} and transactionid {transaction_id} with error {e}. Worker ID [{os.getpid()}]")
+            Glogger.log(f"ERROR: LAYER: CLIENTS: OpenAI model: {full_model} invocation failed for the requestid {request_id} and transactionid {transaction_id} with error {e}. Worker ID [{os.getpid()}]")
             raise HTTPException(status_code=500, detail=str(e))
         finally:
             await http_client.aclose()
