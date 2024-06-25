@@ -70,3 +70,8 @@ cd test;
 export GATEWAY_TOKEN=<token mapped to the appid in secrets manager>
 python gateway_bedrock_tests.py
 ```
+
+## POTENTIAL NEXT STEPS
+* Include Open AI access keys
+* Add an API route for automated token generation
+* Provide cost computations in addition to the token count persistence
