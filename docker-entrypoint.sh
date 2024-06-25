@@ -19,7 +19,7 @@ ls -l /opt/app/config/*
 echo "$(date) [$0]: Activating virtual environment"
 source .venv/bin/activate
 echo "Setting up PYTHONPATH"
-export PYTHONPATH=/opt/app/:/opt/app/pylib:/opt/app/src:/opt/app
+export PYTHONPATH=/opt/app/:/opt/app/pylib:/opt/app/src:/opt/app/.venv/bin
 echo "Below are the installed packages"
 pip freeze
 echo "Current working directory: $(pwd)"

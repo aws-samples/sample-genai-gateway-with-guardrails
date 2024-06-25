@@ -34,12 +34,12 @@ def start_server():
     nginx = subprocess.Popen(['nginx','-c','/opt/app/nginx.conf'])
     gunicorn_http1 = subprocess.Popen(['gunicorn', 
                                  '-k','uvicorn.workers.UvicornWorker',
-                                 '-w',str(2*int(model_server_workers) + 1),
-                                 '-b', '127.0.0.1:8010',
+                                 '-w',str(2 * int(model_server_workers) + 1),
+                                 '-b', '127.0.0.1:8000',
                                  'asgi:apphttps1'])
     gunicorn_http2 = subprocess.Popen(['gunicorn', 
                                  '-k','uvicorn.workers.UvicornWorker',
-                                 '-w',str(2*int(model_server_workers) + 1),
+                                 '-w',str(2 * int(model_server_workers) + 1),
                                  '-b', '127.0.0.1:8050',
                                  'asgi:apphttps2'])
     signal.signal(signal.SIGTERM, lambda a, b: sigterm_handler(nginx.pid, gunicorn_http1.pid, gunicorn_http2.pid))
