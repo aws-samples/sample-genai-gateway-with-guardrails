@@ -16,8 +16,14 @@ ls -l /opt/app/config/*
 # if [! -f ./htacces]; then
 #     echo "$(date) [$0]: Generating htpasswd for NGNIX"
 #fi
-export PYTHONPATH=/opt/app/:/opt/app/pylib:/opt/app/src
-
+echo "$(date) [$0]: Activating virtual environment"
+source .venv/bin/activate
+echo "Setting up PYTHONPATH"
+export PYTHONPATH=/opt/app/:/opt/app/pylib:/opt/app/src:/opt/app
+echo "Below are the installed packages"
+pip freeze
+echo "Current working directory: $(pwd)"
+which gunicorn
 echo "$(date) [$0]: Starting Gateway service"
 cd /opt/app
 python serve.py

@@ -15,6 +15,12 @@ ENV PATH=".venv/bin:$PATH"
 RUN source .venv/bin/activate
 #RUN pip install --only-binary=:all: gevent==24.2.1
 RUN pip install -r requirements.txt
+RUN ls -ltr .venv/bin
+RUN echo "lets print working directory contents"
+RUN ls -al /opt/app
+RUN ls -al /opt/app/.venv/bin
+RUN echo "Gunicorn where are you?"
+RUN which gunicorn
 COPY . .
 EXPOSE 8443
 RUN chmod +x *.sh

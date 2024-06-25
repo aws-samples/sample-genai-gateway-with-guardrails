@@ -25,7 +25,9 @@ def sigterm_handler(nginx_pid, gunicorn_http1_pid, gunicorn_http2_pid):
     
     
 def start_server():
-    print('Starting server')
+    print(f'Starting GenAI Gateway Service with {model_server_workers} workers')
+    print(f"Current dir is {os.getcwd()}. Let try running gunicorn locally ")
+
     subprocess.check_call(['ln','-sf','/dev/stdout','/var/log/nginx/access.log'])    
     subprocess.check_call(['ln','-sf','/dev/stderr','/var/log/nginx/error.log'])
     
@@ -33,7 +35,7 @@ def start_server():
     gunicorn_http1 = subprocess.Popen(['gunicorn', 
                                  '-k','uvicorn.workers.UvicornWorker',
                                  '-w',str(2*int(model_server_workers) + 1),
-                                 '-b', '127.0.0.1:8000',
+                                 '-b', '127.0.0.1:8010',
                                  'asgi:apphttps1'])
     gunicorn_http2 = subprocess.Popen(['gunicorn', 
                                  '-k','uvicorn.workers.UvicornWorker',
