@@ -86,7 +86,7 @@ resource "awscc_bedrock_guardrail" "gateway_guardrail" {
 }
 
 
-# create ecrets manager entry
+# create secrets manager entry
 
 resource "aws_secretsmanager_secret" "gateway_guardrailid_secret" {
   name        = "gateway-guardrailid"
