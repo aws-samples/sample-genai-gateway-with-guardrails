@@ -17,6 +17,22 @@ resource "awscc_bedrock_guardrail" "gateway_guardrail" {
         input_strength  = "HIGH"
         output_strength = "HIGH"
         type            = "VIOLENCE"
+      },
+      {
+        input_strength  = "HIGH"
+        output_strength = "NONE"
+        type            = "PROMPT_ATTACK"
+
+      },
+      {
+        input_strength  = "HIGH"
+        output_strength = "HIGH"
+        type            = "SEXUAL"
+      },
+      {
+        input_strength  = "HIGH"
+        output_strength = "HIGH"
+        type            = "MISCONDUCT"
       }
     ]
   }
@@ -102,4 +118,10 @@ resource "aws_secretsmanager_secret_version" "gateway_guardrailid_secret_val" {
       guardrailId = awscc_bedrock_guardrail.gateway_guardrail.id
     }
   )
+}
+
+# create guardrail version
+resource "awscc_bedrock_guardrail_version" "gateway_guardrail_version" {
+  guardrail_identifier = awscc_bedrock_guardrail.gateway_guardrail.guardrail_id
+  description          = "GenAI Gateway Bedrock Guardrail version"
 }
