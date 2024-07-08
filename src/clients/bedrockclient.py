@@ -5,7 +5,9 @@ import botocore
 from fastapi.exceptions import HTTPException
 from src.controllers.gatewayconfig import GatewayConfig
 from src.utils.gatewaylogger import Glogger
+from src.utils.getguardrails import get_guardrailid, check_model_guardrail_compatibility
 
+GUARDRAIL_ID = get_guardrailid(secret_id="gateway-guardrailid")
 class BedrockClient:
     def __init__(self):
         pass
@@ -17,9 +19,20 @@ class BedrockClient:
             try:
                 modelId = request_body.get("model")
                 body = json.dumps(request_body.get("body"))
-                Glogger.log(f"LAYER:CLIENTS: Invoking bedrock model {modelId} for requestid: {request_id} and transactionid: {transaction_id}. Worker ID [{os.getpid()}]")
-                print(f"LAYER:CLIENTS: Invoking bedrock model {modelId} for requestid: {request_id} and transactionid: {transaction_id}") 
+                Glogger.log(f"LAYER:CLIENTS: Invoking bedrock model {modelId} for requestid: {request_id} and transactionid: {transaction_id}. Worker ID [{os.getpid()}]") 
+                model_guardrail_compatibility = check_model_guardrail_compatibility(modelId)
+                if not model_guardrail_compatibility:
+                    Glogger.log(f"LAYER:CLIENTS: Model {modelId} is not compatible with amazon bedrock guardrail. Worker ID [{os.getpid()}]")
+                print(f"LAYER:CLIENTS: Invoking bedrock model {modelId} for requestid: {request_id} and transactionid: {transaction_id}")
+                
                 response = await bedrock_client.invoke_model_with_response_stream(
+                    modelId=modelId,
+                    body=body,
+                    accept=request_body.get("accept"),
+                    contentType=request_body.get("contentType"),
+                    guardrailIdentifier=GUARDRAIL_ID,
+                    guardrailVersion='DRAFT'
+                ) if model_guardrail_compatibility else await bedrock_client.invoke_model_with_response_stream(
                     modelId=modelId,
                     body=body,
                     accept=request_body.get("accept"),
@@ -62,7 +75,17 @@ class BedrockClient:
                     modelId = request_body.get("model")
                     body = json.dumps(request_body.get("body"))
                     Glogger.log(f"LAYER:CLIENTS: Invoking bedrock model {modelId} for requestid: {request_id} and transactionid: {transaction_id}. Worker ID [{os.getpid()}]")
+                    model_guardrail_compatibility = check_model_guardrail_compatibility(modelId)
+                    if not model_guardrail_compatibility:
+                        Glogger.log(f"LAYER:CLIENTS: Model {modelId} is not compatible with amazon bedrock guardrail. Worker ID [{os.getpid()}]")
                     response = await bedrock_client.invoke_model(
+                        modelId=modelId,
+                        body=body,
+                        accept=request_body.get("accept"),
+                        contentType=request_body.get("contentType"),
+                        guardrailIdentifier=GUARDRAIL_ID,
+                        guardrailVersion='DRAFT'
+                    ) if model_guardrail_compatibility else await bedrock_client.invoke_model(
                         modelId=modelId,
                         body=body,
                         accept=request_body.get("accept"),
