@@ -3,12 +3,12 @@ import traceback
 from fastapi import FastAPI, Depends, HTTPException, Header
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.exceptions import RequestValidationError
-from orchestrator import GenAIOrchestrator
+from src.controllers.orchestrator import GenAIOrchestrator
 import logging
 import requests
 import boto3
 import json
-from gatewayconfig import GatewayConfig 
+from src.controllers.gatewayconfig import GatewayConfig 
 from src.utils.authorizationvalidator import validate_authorization
 from src.utils.payloadschema import Payload, validate_payload
 from src.utils.gatewaylogger import Glogger

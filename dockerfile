@@ -1,4 +1,4 @@
-FROM alpine:3.14
+FROM alpine:3.19.1
 RUN apk add --no-cache nginx
 RUN apk add --no-cache python3 && ln -sf python3 /usr/bin/python
 RUN apk add --no-cache openssl
