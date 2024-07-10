@@ -28,9 +28,9 @@ class TokensCalculator:
         logging.info(f"LAYER: PERSISTENCE: Token calculator for Requestid: {meta_dict['requestid']}, transactionid: {meta_dict['transactionid']}. Worker ID [{os.getpid()}]")
         prompt_tokens = 0
         completion_tokens = 0
-        prompt_tokens=response_headers['x-amzn-bedrock-input-token-count']
+        prompt_tokens=response_headers.get('x-amzn-bedrock-input-token-count')
         # For embedding x-amzn-bedrock-output-token-count is not present in the response
-        completion_tokens=response_headers['x-amzn-bedrock-output-token-count'] if 'x-amzn-bedrock-output-token-count' in response_headers else None
+        completion_tokens=response_headers.get('x-amzn-bedrock-output-token-count') if 'x-amzn-bedrock-output-token-count' in response_headers else None
         return prompt_tokens, completion_tokens
     
     async def num_tokens_from_string(self, string: str) -> int:
