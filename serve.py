@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 cpu_count = multiprocessing.cpu_count()
-model_server_workers = 60
+model_server_workers = cpu_count
 
 
 def sigterm_handler(nginx_pid, gunicorn_http1_pid, gunicorn_http2_pid):
@@ -43,6 +43,8 @@ def start_server():
                                  '-b', '127.0.0.1:8050',
                                  'asgi:apphttps2'])
     signal.signal(signal.SIGTERM, lambda a, b: sigterm_handler(nginx.pid, gunicorn_http1.pid, gunicorn_http2.pid))
+
+    
     pids = {nginx.pid, gunicorn_http1.pid, gunicorn_http2.pid}
     while True:
         pid, _ = os.wait()
