@@ -1,13 +1,29 @@
 # GenAI Gateway
-Scalable gateway to AWS-hosted and external LLMs with auditing, monitoring and analytics capabilities
+GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. The architecture diagram is depicted below:
 
 ![architecture](GenAIArchitectureWithAlarms.jpg)
 
 The GenAI Gateway leverages: 
-- NGinx to provide production-grade scalability and security
+- Nginx to provide maximum performance and stability of the application by load balancing requests within each container
 - Gunicorn is a Python WSGI (Web Server Gateway Interface) HTTP server that is commonly used to serve Python web applications in production environments. It is a high-performance server that can handle multiple worker processes and concurrent requests efficiently. Gunicorn supports synchronous communications only, but has robust process management functionality.
 - Uvicorn to provide lightweight and asynchronous request handling. Although Gunicorn is a synchronous, is supports using Async worker types like Uvicorn with which Async communication can be established. This is needed for applications with longer wait times. In case of fetching responses from LLMs we should anticipate higher wait times.
 - FASTAPI to serve the actual requests at the application layer
+- AWS ECS Fargate to host the containerized application on AWS, and AWS Auto Scaling to scale up or down the tasks/containers automatically
+- AWS ALB for load balanccing of requests across ECS containers
+- AWS Secrets Manager for storing GenAI Gateway's API access tokens, as well as external LLM's access tokens (e.g., Azure OpenAI)
+- AWS CloudWatch for logging and alerting (e.g., when 500 errors happen)
+- AWS SNS for notification to distribution list (e.g., when 500 errors happen)
+- Amazon S3 for persisting requests and responses at the transaction level, for compliance
+- Amazon DynamoDB for storing transaction metadata including token counts for chargeback and analytics
+- Amazon SQS and Lambda for making persistence to S3 and DynamoDB asynchronously 
+- Amazon Bedrock LLMs
+- Amazon ECR for storing Docker images
+- Terraform for resource provisioning
+- GitLab Pipeline for CI/CD
+
+## API Contract
+
+GenAI Gateway provides HTTP APIs with `POST` method and `json` payload format. More details will be added soon!
 
 ## Deployment Guide
 
@@ -84,7 +100,7 @@ To start uvicorn in debug mode, add reload and reload-dir options as below
 You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to your local GenAI Gateway at
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
-## POTENTIAL NEXT STEPS
-* Include Open AI access keys once permission obtained
+## NEXT STEPS
+* Include OpenAI access keys once permission is obtained
 * Add API route for automated token generation
-* Provide cost computations in addition to the existing token counts
+* Add central guardrail for Bedrock and external LLMs
