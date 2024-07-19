@@ -20,9 +20,6 @@ def fetch_authorized_apps():
         list: returns the list of authorized apps
     """
     session = boto3.session.Session()
-
-    print("AWS_ACCESS_KEY_ID: ", os.environ.get("AWS_ACCESS_KEY_ID"))
-    print("AWS_SECRET_ACCESS_KEY: ", os.environ.get("AWS_SECRET_ACCESS_KEY"))
     client = session.client(
                             service_name='secretsmanager',
                             region_name=GatewayConfig.get("deployment_region"), 
