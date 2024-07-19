@@ -3,6 +3,9 @@ import yaml
 import json
 import os
 import boto3 
+from src.controllers.gatewayconfig import GatewayConfig
+
+authorization_map = GatewayConfig.get("authorizationconf")['genaigateway_access_list']
 
 current_dir = os.path.dirname(os.path.realpath(__file__))
 secrets_manager = boto3.client('secretsmanager')
@@ -37,16 +40,16 @@ if __name__ == '__main__':
             tokenlst = json.dumps(generate_tokens())
             f.write(tokenlst)
             try:
-                secret_if_exists = secrets_manager.get_secret_value(SecretId=os.environ.get("AUTHORIZATION_MAP"))
+                secret_if_exists = secrets_manager.get_secret_value(SecretId=authorization_map)
                 existing_tokens = json.loads(secret_if_exists['SecretString'])
                 merged_tokens = {**existing_tokens, **tokenlst} #merge tokens
                 tokenlst = json.dumps(merged_tokens)
-                secrets_manager.update_secret(SecretId=os.environ.get("AUTHORIZATION_MAP"), SecretString=tokenlst)
+                secrets_manager.update_secret(SecretId=authorization_map, SecretString=tokenlst)
                 print("Updated secret")
             except secrets_manager.exceptions.ResourceNotFoundException as rnf:
-                print(f"The requested secret {os.environ.get('AUTHORIZATION_MAP')} was not found !! creating ...")
+                print(f"The requested secret {authorization_map} was not found !! creating ...")
                 secrets_manager.create_secret(
-                   Name=os.environ.get("AUTHORIZATION_MAP"),
+                   Name=authorization_map,
                    SecretString=tokenlst
                 )
     except Exception as e:

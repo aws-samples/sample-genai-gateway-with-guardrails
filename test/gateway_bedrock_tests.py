@@ -6,18 +6,18 @@ from datetime import datetime, timezone
 import os
 
 # route for the gateway endpoint
-route ="embed" #"process"#"streamprocess" #  # 
+route ="streamprocess" #"embed" # "process"#
 #url = f"https://localhost:9000/{route}"
-url = f"https://0.0.0.0:8000/{route}"
-appid = "user1"
+url = f"https://0.0.0.0:9000/{route}"
+appid = "admin"
 apitoken = os.environ.get("GATEWAY_TOKEN")
 
 
-MODEL_TO_TEST = "amazon.titan-embed-text-v1"
+# MODEL_TO_TEST = "amazon.titan-embed-text-v1"
 #MODEL_TO_TEST = "amazon.titan-text-express-v1"
 #MODEL_TO_TEST = "meta.llama3-70b-instruct-v1:0"
 #MODEL_TO_TEST = "meta.llama2-13b-chat-v1"
-#MODEL_TO_TEST = "anthropic.claude-3-sonnet-20240229-v1:0" 
+MODEL_TO_TEST = "anthropic.claude-3-sonnet-20240229-v1:0" 
 #MODEL_TO_TEST = "anthropic.claude-3-haiku-20240307-v1:0"
 #MODEL_TO_TEST = "anthropic.claude-v2:1"
 #MODEL_TO_TEST = "anthropic.claude-3-opus-20240229-v1:0"  --- Not available
