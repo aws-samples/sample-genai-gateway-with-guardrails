@@ -4,10 +4,10 @@ Scalable gateway to AWS-hosted and external LLMs with auditing, monitoring and a
 ![architecture](GenAIArchitectureWithAlarms.jpg)
 
 The GenAI Gateway leverages: 
-    * NGinx to receive incoming user requests
-    * Gunicorn is a Python WSGI (Web Server Gateway Interface) HTTP server that is commonly used to serve Python web applications in production environments. It is a high-performance server that can handle multiple worker processes and concurrent requests efficiently. Gunicorn supports synchronous communications only, but has robust process management functionality.
-    * Uvicorn to provide lightweight and asynchronous request handling. Although Gunicorn is a synchronous, is supports using Async worker types like Uvicorn with which Async communication can be established. This is needed for applications with longer wait times. In case of fetching responses from LLMs we should anticipate higher wait times.
-    * FASTAPI to serve the actual requests at the application layer
+- NGinx to provide production-grade scalability and security
+- Gunicorn is a Python WSGI (Web Server Gateway Interface) HTTP server that is commonly used to serve Python web applications in production environments. It is a high-performance server that can handle multiple worker processes and concurrent requests efficiently. Gunicorn supports synchronous communications only, but has robust process management functionality.
+- Uvicorn to provide lightweight and asynchronous request handling. Although Gunicorn is a synchronous, is supports using Async worker types like Uvicorn with which Async communication can be established. This is needed for applications with longer wait times. In case of fetching responses from LLMs we should anticipate higher wait times.
+- FASTAPI to serve the actual requests at the application layer
 
 ## Deployment Guide
 
@@ -30,11 +30,12 @@ When the task exists, the Gateway application will stopped.
 ```export PYTHONPATH=$PYTHONPATH:./:../../:../```
 
 #### Step 1: Export `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as environment variables
-```export AWS_ACCESS_KEY_ID="<value for your IAM user>"```
-```export AWS_SECRET_ACCESS_KEY="<value for your IAM user>"```
+- ```export AWS_ACCESS_KEY_ID="<value for your IAM user>"```
+- ```export AWS_SECRET_ACCESS_KEY="<value for your IAM user>"```
 
 #### Step 2: Generate access tokens for GenAI Gateway
 Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. For local testing purposes, you can run `helper_scripts/generete_access_token.py` in your terminal. This will create a secret named `genaigateway_access_list_dev`in AWS secrets Manager in your AWS account and populate it with API tokens (for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
+
 ```export GATEWAY_TOKEN="<token mapped to the appid in secrets manager>"```
 
 #### Step 3: Build Docker image
@@ -65,8 +66,8 @@ For quick application testing, one can bypass NGInx, Docker and Gunicorn; and di
 
 To start uvicorn server with ssl enabled, we need to generate self-signed SSL certificate. To do so, follow the below steps:
 
-* ```mkdir ssl; cd ssl```
-* ```openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/C=US/ST=California/L=San Francisco/O=Example Company/OU=IT Department/CN=localhost"```
+- ```mkdir ssl; cd ssl```
+- ```openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/C=US/ST=California/L=San Francisco/O=Example Company/OU=IT Department/CN=localhost"```
 
 The above command will generate a cert.pem and a key.pem in ssl folder created earlier
 
