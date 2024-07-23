@@ -23,7 +23,57 @@ The GenAI Gateway leverages:
 
 ## API Contract
 
-GenAI Gateway provides HTTP APIs with `POST` method and `json` payload format. More details will be added soon!
+GenAI Gateway provides HTTP APIs with `POST` method and `json` payload format. The following endpoints are supported:
+
+- **/streamprocess** will generate response in streaming mode. The consumer will receive a stream of events. 
+- **/process** will generate response in non-streaming model. The consumer will receive the full response in one pass. 
+- **/embed** will vectorize the provided input. The consumer will receive the full response in one pass.
+
+Details of the API contract are provided below. 
+
+### Request headers
+
+| Field | Type | Mandatory | Example | Description |
+| ----------- | ----------- | ----------- | ----------- | ----------- |
+| appid | String | Y | my_app_id | The application ID for which the API token has been generated |
+| apitoken | String | Y | 176d8f52-327e-4de4-b960-0c3b9a694a94 | The API token provided for the app |
+
+### Request payload
+
+| Field | Type | Mandatory | Example | Description |
+| ----------- | ----------- | ----------- | ----------- | ----------- |
+| requestid | String | Y | 2f35c4da029a4402b5f02054c87b227a | The request ID which must be a valid UUID|
+| requestdatetime | String | N | 2024-07-23T18:29:17+0000 | Request datatime in "%Y-%m-%dT%H:%M:%S%z" format. If not provided, transaction date will be taken as requestdatetime |
+| appid | String | Y | my_app_id | The consumer application ID. It must match the appid and apitoken provided for authentication |
+| userid | String | Y | user1 | The user ID. This allows consumer aplications to track usage by users |
+| costcenter | String | Y | 12345 | The cost center of the consuming application |
+| provider | String | Y | amazon-bedrock, azure-openai | Name of the model vendor |
+| apicontext | String | N | chatcompletions | Type of vendor API being called |
+| requestbody | Object | Y | <code>{<br> &emsp; "model": "anthropic.claude-3-sonnet-20240229-v1:0",<br> &emsp; "body": {<br> &emsp; &emsp; &emsp;"anthropic_version": "bedrock-2023-05-31",<br> &emsp; &emsp; &emsp;"max_tokens": 20,<br> &emsp; &emsp; &emsp;"system": "You are a car expert.",<br> &emsp; &emsp; &emsp;"messages": [ <br> &emsp; &emsp; &emsp; &emsp; { <br> &emsp; &emsp; &emsp; &emsp; &emsp; "role": "user", <br> &emsp; &emsp; &emsp; &emsp; &emsp; "content": "Compare EV and ICE cars." <br> &emsp; &emsp; &emsp; &emsp; } <br> &emsp; &emsp; &emsp;] <br> &emsp; }, <br> &emsp; "accept": "application/json", <br> &emsp; "contentType": "application/json" <br> }</code> | Body of the request. This is identical to the request payload required by model provider |
+
+### Response codes
+
+| HTTP code | Description | Comments |
+| ----------- | ----------- | ----------- |
+| 200 | OK | When the GenAI Gateway responds correctly | 
+| 500 | Internal Server Error | When there is an exception in the GenAI Gateway, either due to a runtime error or any system exception. The exceptions are logged in the CloudWatch | 
+| 422 | Invalid Payload | When the request payload does not contain one or more of the required fileds, or not in the correct format (e.g., invalid JSON string). | 
+| 401 | Unauthorized | When the request is made from an unauthorized application | 
+
+### Response payload
+
+| Field | Type | Example | Description |
+| ----------- | ----------- | ----------- | ----------- | 
+| transactionid | String | 4b065ee1-91cd-425b-8899-c33a21332c02 | The transaction ID |
+| transactionstartdate | String | 2024-07-23T18:29:17+0000 | Transaction datatime in "%Y-%m-%dT%H:%M:%S%z" format|
+| requestid | String | 2f35c4da029a4402b5f02054c87b227a | The request ID |
+| requestdatetime | String | 2024-07-23T18:29:17+0000 | Request datatime in "%Y-%m-%dT%H:%M:%S%z" format|
+| appid | String | my_app_id | The consumer application ID|
+| userid | String | user1 | The user ID. This allows consumer aplications to track usage by users |
+| costcenter | String | 12345 | The cost center of the consuming application |
+| provider | String | amazon-bedrock, azure-openai | Name of the model vendor |
+| requestbody | Object | <code>{<br> &emsp; "model": "anthropic.claude-3-sonnet-20240229-v1:0",<br> &emsp; "body": {<br> &emsp; &emsp; &emsp;"anthropic_version": "bedrock-2023-05-31",<br> &emsp; &emsp; &emsp;"max_tokens": 20,<br> &emsp; &emsp; &emsp;"system": "You are a car expert.",<br> &emsp; &emsp; &emsp;"messages": [ <br> &emsp; &emsp; &emsp; &emsp; { <br> &emsp; &emsp; &emsp; &emsp; &emsp; "role": "user", <br> &emsp; &emsp; &emsp; &emsp; &emsp; "content": "Compare EV and ICE cars." <br> &emsp; &emsp; &emsp; &emsp; } <br> &emsp; &emsp; &emsp;] <br> &emsp; }, <br> &emsp; "accept": "application/json", <br> &emsp; "contentType": "application/json" <br> }</code> | Body of the request |
+| responsebody | Object | <code>{<br> &emsp; "id": "msg_bdrk_01HEcTUpASyQrdr97Zb1kDpa", <br> &emsp; "type": "message", <br> &emsp; "role": "assistant", <br> &emsp; "model": "claude-3-sonnet-20240229", <br> &emsp; "content": [ <br> &emsp; &emsp; { <br> &emsp; &emsp; &emsp; "type": "text", <br> &emsp; &emsp; &emsp; "text": "Certainly! Here's a comparison of electric vehicles (EVs) and internal combustion engine " <br> &emsp; &emsp; } <br> &emsp; ], <br> &emsp; "stop_reason": "max_tokens", <br> &emsp; "stop_sequence": null, <br> &emsp; "usage": { <br> &emsp; &emsp; "input_tokens": 21, <br> &emsp; &emsp; "output_tokens": 20 <br> &emsp; } <br> }</code> | JSON containing full response from the vendor. In case of streaming, the response will come in chunks|
 
 ## Deployment Guide
 
