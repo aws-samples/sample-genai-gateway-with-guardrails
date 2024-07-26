@@ -31,6 +31,9 @@ stages:
 
 dev_plan:
     image: hashicorp/terraform:light
+    entrypoint:
+      - '/usr/bin/env'
+      - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
     stage: dev_plan
     script:
         - cd ${TF_ROOT}
