@@ -33,7 +33,6 @@ dev_plan:
     image: hashicorp/terraform:light
     stage: dev_plan
     script:
-        - yum install -y jq
         - cd ${TF_ROOT}
         - terraform init -backend-config=dev.conf
         - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
