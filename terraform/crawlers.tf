@@ -3,7 +3,7 @@ resource "aws_glue_catalog_database" "audit_db" {
 }
 
 # Define the IAM policy document for the Glue role
-resource "aws_iam_policy_document" "glue_role_policy" {
+data "aws_iam_policy_document" "glue_role_policy" {
   statement {
     effect = "Allow"
     actions = [
@@ -13,8 +13,9 @@ resource "aws_iam_policy_document" "glue_role_policy" {
       "s3:ListBucket"
     ]
     resources = [
-      "arn:aws:s3:::${aws_s3_bucket.gateway_data}/*",
-      "arn:aws:s3:::${aws_s3_bucket.gateway_data}"
+      "*"
+     # "arn:aws:s3:::${aws_s3_bucket.gateway_data}/*",
+     # "arn:aws:s3:::${aws_s3_bucket.gateway_data}"
     ]
   }
 
@@ -44,21 +45,8 @@ resource "aws_iam_policy_document" "glue_role_policy" {
   }
 }
 
-# Create the IAM role for Glue
-resource "aws_iam_role" "glue_role" {
-  name               = "glue-role"
-  assume_role_policy = aws_iam_policy_document.glue_assume_role_policy.json
-}
-
-# Attach the policy to the Glue role
-resource "aws_iam_role_policy" "glue_role_policy" {
-  name   = "glue-role-policy"
-  role   = aws_iam_role.glue_role.id
-  policy = aws_iam_policy_document.glue_role_policy.json
-}
-
 # Define the trust policy for the Glue role
-resource "aws_iam_policy_document" "glue_assume_role_policy" {
+data "aws_iam_policy_document" "glue_assume_role_policy" {
   statement {
     actions = ["sts:AssumeRole"]
     principals {
@@ -67,6 +55,21 @@ resource "aws_iam_policy_document" "glue_assume_role_policy" {
     }
   }
 }
+
+# Create the IAM role for Glue
+resource "aws_iam_role" "glue_role" {
+  name               = "glue-role"
+  assume_role_policy = data.aws_iam_policy_document.glue_assume_role_policy.json
+}
+
+# Attach the policy to the Glue role
+resource "aws_iam_role_policy" "glue_role_policy" {
+  name   = "glue-role-policy"
+  role   = aws_iam_role.glue_role.id
+  policy = data.aws_iam_policy_document.glue_role_policy.json
+}
+
+
 
 
 #TODO Need to read and cross link with firehose sink
