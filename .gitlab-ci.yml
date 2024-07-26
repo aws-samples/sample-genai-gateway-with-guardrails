@@ -8,7 +8,7 @@ variables:
 stages:
     - format
 image:
-  name: public.ecr.aws/amazonlinux/amazonlinux:latest
+  name: amazon/aws-cli:latest
   entrypoint:
     - '/usr/bin/env'
     - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
