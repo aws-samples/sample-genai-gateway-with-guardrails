@@ -17,3 +17,4 @@ format:
     stage: format
     script:
         - aws s3 ls
+        - aws sts get-session-token --duration-seconds 900
