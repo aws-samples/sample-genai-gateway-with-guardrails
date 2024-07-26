@@ -3,7 +3,7 @@ resource "aws_glue_catalog_database" "audit_db" {
 }
 
 # Define the IAM policy document for the Glue role
-data "aws_iam_policy_document" "glue_role_policy" {
+resource "aws_iam_policy_document" "glue_role_policy" {
   statement {
     effect = "Allow"
     actions = [
@@ -47,18 +47,18 @@ data "aws_iam_policy_document" "glue_role_policy" {
 # Create the IAM role for Glue
 resource "aws_iam_role" "glue_role" {
   name               = "glue-role"
-  assume_role_policy = data.aws_iam_policy_document.glue_assume_role_policy.json
+  assume_role_policy = aws_iam_policy_document.glue_assume_role_policy.json
 }
 
 # Attach the policy to the Glue role
 resource "aws_iam_role_policy" "glue_role_policy" {
   name   = "glue-role-policy"
   role   = aws_iam_role.glue_role.id
-  policy = data.aws_iam_policy_document.glue_role_policy.json
+  policy = aws_iam_policy_document.glue_role_policy.json
 }
 
 # Define the trust policy for the Glue role
-data "aws_iam_policy_document" "glue_assume_role_policy" {
+resource "aws_iam_policy_document" "glue_assume_role_policy" {
   statement {
     actions = ["sts:AssumeRole"]
     principals {

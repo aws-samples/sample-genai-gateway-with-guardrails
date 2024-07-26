@@ -28,6 +28,6 @@ output "azs" {
   value       = module.vpc.azs
 }
 
-output "kinesis-stream" {
-  value = aws_kinesis_stream.kinesis-stream.id
-}
+#output "kinesis-stream" {
+#  value = aws_kinesis_stream.kinesis-stream.id
+#}

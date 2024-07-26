@@ -52,8 +52,3 @@ variable "kinesis_streams" {
   type        = map(string)
   default     = {"stream1" = "gw-data-stream-confidential", "stream2" = "gw-metrics"}
 }
-
-
-variable "test" {
-  
-}
