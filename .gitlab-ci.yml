@@ -30,12 +30,9 @@ before_script:
       - echo "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!"
 
 dev_plan:
-    image:
-      name: hashicorp/terraform:light
-      entrypoint:
-        - '/usr/bin/env'
-        - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
     stage: dev_plan
+    before_script:
+      - yum install -y terraform
     script:
         - cd ${TF_ROOT}
         - terraform init -backend-config=dev.conf
@@ -46,7 +43,6 @@ dev_plan:
       paths:
         - ${TF_ROOT}/tf-dev-plan
 dev_apply:
-    image: hashicorp/terraform:light
     stage: dev_apply
     dependencies:
       - dev_plan
