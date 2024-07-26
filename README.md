@@ -86,7 +86,7 @@ The Gateway container includes following elements:
 3. docker-entrypoint.sh: This invokes the processes to start the gateway container. This script is executed inside a Docker container that hosts an NGINX web server and the GenAI Gateway Python application. 
 The script generates SSL certificates for secure communication, sets up authentication (using .htpasswd file), and runs the Gateway application.
 When the task exists, the Gateway application will stopped.
-4. ngniz.conf: This NGINX configuration file sets up a web server that listens on port 8443 for HTTPS connections, load balances requests across two backend servers, and handles various URL paths and proxying behavior.
+4. nginx.conf: This NGINX configuration file sets up a web server that listens on port 8443 for HTTPS connections, load balances requests across two backend servers, and handles various URL paths and proxying behavior.
 5. serve.py: Python script sets up an NGINX web server and two Gunicorn workers to serve ASGI applications. It handles process management, signal handling, and logging configuration for the NGINX and Gunicorn processes.
 
 #### Step 0: Pre-requisites
