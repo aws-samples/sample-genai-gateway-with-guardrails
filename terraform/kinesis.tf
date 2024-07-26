@@ -28,7 +28,9 @@ data "aws_iam_policy_document" "firehose_role_policy" {
       "kinesis:GetRecords",
       "kinesis:ListShards"
     ]
-    resources = aws_kinesis_stream.gateway-kinesis-data-streams[*].arn
+    resources = [
+      for stream in aws_kinesis_stream.gateway-kinesis-data-streams : "${stream.id}"
+    ]
     
   }
 
