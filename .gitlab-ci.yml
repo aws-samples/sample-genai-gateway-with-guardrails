@@ -25,9 +25,9 @@ image:
 dev_plan:
     stage: dev_plan
     before_script:
-      - sudo yum install -y yum-utils jq
-      - sudo yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
-      - sudo yum -y install terraform
+      - yum install -y yum-utils jq
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum -y install terraform
       - aws_credentials=$(aws sts assume-role --role-arn arn:aws:iam::851725374757:role/gitlab_pipeline_deploy_role --role-session-name "RoleSession" --output json)
       - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
       - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
