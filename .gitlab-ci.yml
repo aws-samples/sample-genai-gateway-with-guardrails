@@ -1,24 +1,55 @@
-
-# General variable
 variables:
-     AWS_CREDS_TARGET_ROLE: arn:aws:iam::851725374757:role/gitlab_pipeline_role
-     AWS_DEFAULT_REGION: us-east-1
+  # General variable
+  PROJECT_CODE: genai-gateway
 
+  # Terraform variable
+  TF_ROOT: ${CI_PROJECT_DIR}/terraform
+
+  AWS_CREDS_TARGET_ROLE: arn:aws:iam::851725374757:role/gitlab_pipeline_role
+
+  # Docket variable
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
 
 stages:
-    - format
+    - dev_plan
+    - dev_apply
+
 image:
   name: amazon/aws-cli:latest
   entrypoint:
     - '/usr/bin/env'
     - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
 
-format:
-    stage: format
+before_script:
+      - yum install -y jq
+      - aws_credentials=$(aws sts assume-role --role-arn arn:aws:iam::851725374757:role/gitlab_pipeline_deploy_role --role-session-name "RoleSession" --output json)
+      - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
+      - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
+
+dev_plan:
+    image: hashicorp/terraform:light
+    stage: dev_plan
     script:
-        - yum install -y jq
-        - aws_credentials=$(aws sts assume-role --role-arn arn:aws:iam::851725374757:role/gitlab_pipeline_deploy_role --role-session-name "RoleSession" --output json)
-        - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
-        - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
-        - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
-        - echo $AWS_SECRET_ACCESS_KEY
+        - cd ${TF_ROOT}
+        - terraform init -backend-config=dev.conf
+        - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
+    environment:
+      name: dev
+    artifacts:
+      paths:
+        - ${TF_ROOT}/tf-dev-plan
+dev_apply:
+    image: hashicorp/terraform:light
+    stage: dev_apply
+    dependencies:
+      - dev_plan
+    script:
+       - cd ${TF_ROOT}
+       - terraform init -backend-config=dev.conf
+       - terraform apply -input=false ${TF_ROOT}/tf-dev-plan
+    environment:
+      name: dev
+    when: manual
+
