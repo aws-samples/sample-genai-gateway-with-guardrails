@@ -11,9 +11,9 @@ authorizationconf :
         # Cache will be refreshed every 4 hours
         ttl: 14400 
 persistence:
-    enabled: False #True
-    datastream: "gateway-data-stream-confidential"
-    metadatastream: "gateway-metadata-stream"
+    enabled: True #False #
+    datastream: "genai-gateway_gw-data-stream-confidential_dev"
+    metadatastream: "genai-gateway_gw-metrics_dev"
 OpenAICreds: 
     secret: 
         ApiBase: ""
