@@ -36,9 +36,7 @@ build and push docker image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   script:
-    - unzip  ${CI_PROJECT_DIR}/kaniko/awscliv2.zip -d /tmp
-    - sh /tmp/aws/install
-    - mkdir -p /kaniko/.docker
+    - apk add python3 py3-awscrt py3-certifi py3-colorama py3-cryptography py3-dateutil py3-distro py3-docutils py3-jmespath py3-prompt_toolkit py3-ruamel.yaml py3-urlib3 aws-cli –repository=https://dl-cdn.alpinelinux.org/alpine/edge/community
     - echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
