@@ -26,9 +26,9 @@ image:
 
 build and push docker image:
   stage: build_and_push
-  only:
-    variables:
-        - $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/
+  #only:
+    #variables:
+    #    - $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/
   variables:
     AWS_DEFAULT_REGION: REGION_NAME
     CI_REGISTRY_IMAGE: 851725374757.dkr.ecr.us-east-1.amazonaws.com/genai-gateway-repo-dev
@@ -41,7 +41,7 @@ build and push docker image:
     -  /kaniko/executor
       --context "${CI_PROJECT_DIR}"
       --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
-      --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_TAG}"
+      --destination "${CI_REGISTRY_IMAGE}"
 
 dev_plan:
     stage: dev_plan
