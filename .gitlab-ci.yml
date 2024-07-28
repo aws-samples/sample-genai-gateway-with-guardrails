@@ -39,6 +39,7 @@ build and push docker image:
     - unzip  ${CI_PROJECT_DIR}/kaniko/awscliv2.zip -d /tmp
     - ls /tmp
     - ls /tmp/aws
+    - ls /tmp/aws/dist
     - /tmp/aws/install
     - mkdir -p /kaniko/.docker
     - echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
