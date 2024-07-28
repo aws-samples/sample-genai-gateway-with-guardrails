@@ -13,9 +13,9 @@ variables:
   DOCKER_TLS_CERTDIR: ""
 
 stages:
-  #  - build_and_push
     - dev_plan
     - dev_apply
+    - build_and_push
 
 image:
   name: amazon/aws-cli:latest
