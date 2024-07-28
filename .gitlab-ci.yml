@@ -22,10 +22,7 @@ image:
   entrypoint:
     - '/usr/bin/env'
     - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
-
-
-
-dev_plan:
+run_terraform_plan_on_dev:
     stage: dev_plan
     before_script:
       - yum install -y yum-utils jq
@@ -47,7 +44,7 @@ dev_plan:
         - ${TF_ROOT}/tf-dev-plan
       reports:
         dotenv: ${TF_ROOT}/build.env
-dev_apply:
+run_terraform_apply_on_dev:
     stage: dev_apply
     before_script:
       - yum install -y yum-utils jq
@@ -67,15 +64,13 @@ dev_apply:
       name: dev
     when: manual
 
-kaniko-build:
+build_docker_image_on_dev:
   stage: kaniko-build
   image:
     name: gcr.io/kaniko-project/executor:v1.19.2-debug
     entrypoint: [""]
   dependencies:
     - dev_plan
-  before_script:
-    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"AWS\",\"password\":\"$ECR_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
@@ -87,4 +82,4 @@ kaniko-build:
     paths:
       - $PROJECT_CODE.tar
     when: on_success
-    expire_in: 1 day
+    expire_in: 30 mins
