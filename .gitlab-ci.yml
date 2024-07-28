@@ -14,10 +14,10 @@ variables:
   DOCKER_TLS_CERTDIR: ""
 
 stages:
-    - dev-plan
-    - dev-apply
-    - kaniko-build
-    - crane-push
+    - dev-tf-plan
+    - dev-tf-apply
+    - dev-docker-build
+    - dev-docker-push
 
 image:
   name: amazon/aws-cli:latest
@@ -74,7 +74,7 @@ run_terraform_apply_on_dev:
 
 
 build_docker_image_on_dev:
-  stage: kaniko-build
+  stage: dev-docker-build
   image:
     name: gcr.io/kaniko-project/executor:v1.19.2-debug
     entrypoint: [""]
@@ -99,7 +99,7 @@ build_docker_image_on_dev:
     expire_in: 30 mins
 
 push_docker_image_on_dev-dev:
-  stage: crane-push
+  stage: dev-docker-push
   environment:
     name: dev
   image:
