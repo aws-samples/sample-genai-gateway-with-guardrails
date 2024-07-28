@@ -83,7 +83,7 @@ push_docker_image_on_dev-dev:
   script:
     - echo $ECR_REGISTRY_USER
     - echo $ECR_REGISTRY_PASSWORD
-    - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $ECR_REPOSITORY_URI
+    - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD 851725374757.dkr.ecr.us-east-1.amazonaws.com
    # - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI/$CI_COMMIT_SHORT_SHA
   needs:
     - job: run_terraform_apply_on_dev
