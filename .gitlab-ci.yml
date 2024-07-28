@@ -37,7 +37,7 @@ dev_plan:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
       - cd ${TF_ROOT}
-      - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password`"> build.env
+      - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password --region $AWS_DEFAULT_REGION `"> build.env
       - terraform init -backend-config=dev.conf
       - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
     environment:
@@ -87,6 +87,9 @@ build and push docker image:
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"AWS\",\"password\":\"$ECR_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - cat /kaniko/.docker/config.json
     - /kaniko/executor
+      --insecure 
+      --skip-tls-verify 
+      --cache=true
       --context "${CI_PROJECT_DIR}"
       --destination "${IMAGE_TAG}"
 
