@@ -36,8 +36,8 @@ build and push docker image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   script:
-    - unzip  ${CI_PROJECT_DIR}/kaniko/awscliv2.zip
-    - ${CI_PROJECT_DIR}/kaniko/aws/install
+    - unzip  ${CI_PROJECT_DIR}/kaniko/awscliv2.zip -d /tmp
+    - /tmp/aws/install
     - mkdir -p /kaniko/.docker
     - echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
     - /kaniko/executor
