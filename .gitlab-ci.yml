@@ -36,14 +36,13 @@ build and push docker image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   script:
-    - unzip --version
+    - unzip  ${CI_PROJECT_DIR}/kaniko/awscliv2.zip
     - mkdir -p /kaniko/.docker
     -  echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
     -  /kaniko/executor
       --context "${CI_PROJECT_DIR}"
       --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
       --build-arg AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
-      --build-arg AWS_REGION=$AWS_REGION 
       --build-arg AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
       --build-arg AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
       --destination "${CI_REGISTRY_IMAGE}"
