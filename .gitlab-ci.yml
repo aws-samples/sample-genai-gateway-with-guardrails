@@ -77,7 +77,7 @@ build and push docker image:
   variables:
     AWS_DEFAULT_REGION: REGION_NAME
     CI_REGISTRY_IMAGE: 851725374757.dkr.ecr.us-east-1.amazonaws.com/genai-gateway-repo-dev
-    IMAGE_TAG: $CI_REGISTRY_IMAGE:${CI_COMMIT_REF_SLUG//\//-}
+    IMAGE_TAG: $CI_REGISTRY_IMAGE:latest
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
