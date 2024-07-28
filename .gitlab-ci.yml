@@ -46,7 +46,7 @@ dev_plan:
       paths:
         - ${TF_ROOT}/tf-dev-plan
       reports:
-        dotenv: build.env
+        dotenv: ./build.env
 dev_apply:
     stage: dev_apply
     before_script:
