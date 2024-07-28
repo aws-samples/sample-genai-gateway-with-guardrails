@@ -15,7 +15,7 @@ variables:
 stages:
     - dev_plan
     - dev_apply
-    - build_and_push
+    - kaniko-build
 
 image:
   name: amazon/aws-cli:latest
@@ -67,30 +67,24 @@ dev_apply:
       name: dev
     when: manual
 
-build and push docker image:
-  stage: build_and_push
+kaniko-build:
+  stage: kaniko-build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.19.2-debug
+    entrypoint: [""]
   dependencies:
     - dev_plan
-  #only:
-    #variables:
-    #    - $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/
-  variables:
-    AWS_DEFAULT_REGION: REGION_NAME
-    CI_REGISTRY_IMAGE: 851725374757.dkr.ecr.us-east-1.amazonaws.com/genai-gateway-repo-dev
-    IMAGE_TAG: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
-  image:
-    name: gcr.io/kaniko-project/executor:debug
-    entrypoint: [""]
-  script:
-    - echo $ECR_REGISTRY_PASSWORD
-    - echo $IMAGE_TAG
+  before_script:
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"AWS\",\"password\":\"$ECR_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
-    - echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
-    - cat /kaniko/.docker/config.json
+  script:
     - /kaniko/executor
-      --insecure 
-      --skip-tls-verify 
-      --cache=true
       --context "${CI_PROJECT_DIR}"
-      --destination "${IMAGE_TAG}"
-
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination $CI_COMMIT_SHORT_SHA
+      --tar-path $PROJECT_CODE.tar
+      --no-push
+  artifacts:
+    paths:
+      - $PROJECT_CODE.tar
+    when: on_success
+    expire_in: 1 day
