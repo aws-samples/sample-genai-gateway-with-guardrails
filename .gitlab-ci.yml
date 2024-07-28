@@ -36,7 +36,6 @@ build and push docker image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   script:
-    - apk add --no-cache aws-cli
     - aws --version
     -  mkdir -p /kaniko/.docker
     -  echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
