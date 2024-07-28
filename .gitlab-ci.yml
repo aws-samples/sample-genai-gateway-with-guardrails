@@ -85,6 +85,7 @@ build and push docker image:
     - echo $ECR_REGISTRY_PASSWORD
     - echo $IMAGE_TAG
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"AWS\",\"password\":\"$ECR_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
     - cat /kaniko/.docker/config.json
     - /kaniko/executor
       --insecure 
