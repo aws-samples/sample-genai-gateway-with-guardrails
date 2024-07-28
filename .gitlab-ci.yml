@@ -6,6 +6,7 @@ variables:
   TF_ROOT: ${CI_PROJECT_DIR}/terraform
 
   AWS_CREDS_TARGET_ROLE: ${AWS_CREDS_TARGET_ROLE}
+  ECR_REGISTRY_PASSWORD: AWS
 
   # Docket variable
   DOCKER_HOST: tcp://docker:2375
@@ -13,9 +14,10 @@ variables:
   DOCKER_TLS_CERTDIR: ""
 
 stages:
-    - dev_plan
-    - dev_apply
+    - dev-plan
+    - dev-apply
     - kaniko-build
+    - crane-push
 
 image:
   name: amazon/aws-cli:latest
@@ -23,7 +25,7 @@ image:
     - '/usr/bin/env'
     - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
 run_terraform_plan_on_dev:
-    stage: dev_plan
+    stage: dev-plan
     before_script:
       - yum install -y yum-utils jq
       - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
@@ -34,7 +36,6 @@ run_terraform_plan_on_dev:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
       - cd ${TF_ROOT}
-      - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password --region $AWS_DEFAULT_REGION `"> build.env
       - terraform init -backend-config=dev.conf
       - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
     environment:
@@ -42,10 +43,8 @@ run_terraform_plan_on_dev:
     artifacts:
       paths:
         - ${TF_ROOT}/tf-dev-plan
-      reports:
-        dotenv: ${TF_ROOT}/build.env
 run_terraform_apply_on_dev:
-    stage: dev_apply
+    stage: dev-apply
     before_script:
       - yum install -y yum-utils jq
       - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
@@ -54,23 +53,29 @@ run_terraform_apply_on_dev:
       - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
       - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
-    dependencies:
-      - run_terraform_plan_on_dev
     script:
        - cd ${TF_ROOT}
        - terraform init -backend-config=dev.conf
        - terraform apply -input=false ${TF_ROOT}/tf-dev-plan
+       - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password --region $AWS_DEFAULT_REGION `">> build.env
+       - echo "ECR_REPOSITORY_URI=`terraform output -json ecr_repository_url | jq -r '.'`" >> build.env
     environment:
       name: dev
     when: manual
+    needs:
+      - job: run_terraform_plan_on_dev
+        artifacts: true
+    artifacts:
+      paths:
+        - ${TF_ROOT}/tf-dev-plan
+      reports:
+        dotenv: ${TF_ROOT}/build.env
 
 build_docker_image_on_dev:
   stage: kaniko-build
   image:
     name: gcr.io/kaniko-project/executor:v1.19.2-debug
     entrypoint: [""]
-  dependencies:
-    - run_terraform_plan_on_dev
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
@@ -78,8 +83,26 @@ build_docker_image_on_dev:
       --destination $CI_COMMIT_SHORT_SHA
       --tar-path $PROJECT_CODE.tar
       --no-push
+  needs:
+    - job: run_terraform_apply_on_dev
+      artifacts: false
   artifacts:
     paths:
       - $PROJECT_CODE.tar
     when: on_success
     expire_in: 30 mins
+
+push_docker_image_on_dev-dev:
+  stage: crane-push
+  environment: dev
+  image:
+    name: gcr.io/go-containerregistry/crane:debug
+    entrypoint: [""]
+  script:
+    - crane auth login -u ECR_REGISTRY_PASSWORD -p $ECR_REGISTRY_PASSWORD $ECR_REPOSITORY_URI
+    - crane push $APP_NAME.tar $ECR_REPOSITORY_URI/$CI_COMMIT_SHORT_SHA
+  needs:
+    - job: run_terraform_apply_on_dev
+      artifacts: true
+    - job: build_docker_image_on_dev
+      artifacts: true
