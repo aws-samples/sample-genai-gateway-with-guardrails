@@ -6,7 +6,7 @@ variables:
   TF_ROOT: ${CI_PROJECT_DIR}/terraform
 
   AWS_CREDS_TARGET_ROLE: ${AWS_CREDS_TARGET_ROLE}
-  ECR_REGISTRY_PASSWORD: AWS
+  ECR_REGISTRY_USER: AWS
 
   # Docket variable
   DOCKER_HOST: tcp://docker:2375
@@ -70,6 +70,7 @@ run_terraform_apply_on_dev:
         - ${TF_ROOT}/tf-dev-plan
       reports:
         dotenv: ${TF_ROOT}/build.env
+      expire_in: 30 mins
 
 build_docker_image_on_dev:
   stage: kaniko-build
@@ -99,8 +100,8 @@ push_docker_image_on_dev-dev:
     name: gcr.io/go-containerregistry/crane:debug
     entrypoint: [""]
   script:
-    - crane auth login -u ECR_REGISTRY_PASSWORD -p $ECR_REGISTRY_PASSWORD $ECR_REPOSITORY_URI
-    - crane push $APP_NAME.tar $ECR_REPOSITORY_URI/$CI_COMMIT_SHORT_SHA
+    - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $ECR_REPOSITORY_URI
+    - crane push PROJECT_CODE.tar $ECR_REPOSITORY_URI/$CI_COMMIT_SHORT_SHA
   needs:
     - job: run_terraform_apply_on_dev
       artifacts: true
