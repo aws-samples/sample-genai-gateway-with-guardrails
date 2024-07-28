@@ -16,7 +16,7 @@ variables:
 stages:
     - dev-plan
     - dev-apply
-    - kaniko-build
+   # - kaniko-build
     - crane-push
 
 image:
@@ -72,26 +72,7 @@ run_terraform_apply_on_dev:
         dotenv: ${TF_ROOT}/build.env
       expire_in: 30 mins
 
-build_docker_image_on_dev:
-  stage: kaniko-build
-  image:
-    name: gcr.io/kaniko-project/executor:v1.19.2-debug
-    entrypoint: [""]
-  script:
-    - /kaniko/executor
-      --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
-      --destination $CI_COMMIT_SHORT_SHA
-      --tar-path $PROJECT_CODE.tar
-      --no-push
-  needs:
-    - job: run_terraform_apply_on_dev
-      artifacts: false
-  artifacts:
-    paths:
-      - $PROJECT_CODE.tar
-    when: on_success
-    expire_in: 30 mins
+
 
 push_docker_image_on_dev-dev:
   stage: crane-push
@@ -100,10 +81,12 @@ push_docker_image_on_dev-dev:
     name: gcr.io/go-containerregistry/crane:debug
     entrypoint: [""]
   script:
+    - echo $ECR_REGISTRY_USER
+    - echo $ECR_REGISTRY_PASSWORD
     - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $ECR_REPOSITORY_URI
-    - crane push PROJECT_CODE.tar $ECR_REPOSITORY_URI/$CI_COMMIT_SHORT_SHA
+   # - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI/$CI_COMMIT_SHORT_SHA
   needs:
     - job: run_terraform_apply_on_dev
       artifacts: true
-    - job: build_docker_image_on_dev
-      artifacts: true
+  #  - job: build_docker_image_on_dev
+  #    artifacts: true
