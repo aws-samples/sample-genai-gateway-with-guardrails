@@ -55,7 +55,7 @@ run_terraform_apply_on_dev:
       - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     dependencies:
-      - dev_plan
+      - run_terraform_plan_on_dev
     script:
        - cd ${TF_ROOT}
        - terraform init -backend-config=dev.conf
@@ -70,7 +70,7 @@ build_docker_image_on_dev:
     name: gcr.io/kaniko-project/executor:v1.19.2-debug
     entrypoint: [""]
   dependencies:
-    - dev_plan
+    - run_terraform_plan_on_dev
   script:
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
