@@ -36,7 +36,8 @@ dev_plan:
       - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
-      - echo "ECR_LOGIN_PASSWORD=`aws ecr get-login-password`"> build.env
+      - echo "ECR_LOGIN_PASSWORD=`aws ecr get-login-password`"> ${TF_ROOT}/build.env
+      - cat ${TF_ROOT}/build.env
         #- cd ${TF_ROOT}
         #- terraform init -backend-config=dev.conf
         #- terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
@@ -46,7 +47,7 @@ dev_plan:
       paths:
         - ${TF_ROOT}/tf-dev-plan
       reports:
-        dotenv: ./build.env
+        dotenv: ${TF_ROOT}/build.env
 dev_apply:
     stage: dev_apply
     before_script:
