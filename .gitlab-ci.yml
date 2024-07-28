@@ -85,9 +85,13 @@ build_docker_image_on_dev:
       --destination $CI_COMMIT_SHORT_SHA
       --tar-path $PROJECT_CODE.tar
       --no-push
+  environment:
+    name: dev
+  when: manual
   needs:
     - job: run_terraform_apply_on_dev
       artifacts: false
+
   artifacts:
     paths:
       - $PROJECT_CODE.tar
@@ -96,7 +100,8 @@ build_docker_image_on_dev:
 
 push_docker_image_on_dev-dev:
   stage: crane-push
-  environment: dev
+  environment:
+    name: dev
   image:
     name: gcr.io/go-containerregistry/crane:debug
     entrypoint: [""]
@@ -104,7 +109,7 @@ push_docker_image_on_dev-dev:
     - echo $ECR_REGISTRY_USER
     - echo $ECR_REGISTRY_PASSWORD
     - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
-    - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI/$CI_COMMIT_SHORT_SHA
+    - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI
   needs:
     - job: run_terraform_apply_on_dev
       artifacts: true
