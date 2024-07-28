@@ -37,7 +37,7 @@ dev_plan:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
       - cd ${TF_ROOT}
-      - echo "EMR_REGISTRY_PASSWORD=`aws ecr get-login-password`"> build.env
+      - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password`"> build.env
       - terraform init -backend-config=dev.conf
       - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
     environment:
@@ -81,8 +81,8 @@ build and push docker image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   script:
-    - echo "EMR_REGISTRY_PASSWORD"
-    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"AWS\",\"password\":\"$EMR_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
+    - echo $ECR_REGISTRY_PASSWORD
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"AWS\",\"password\":\"$ECR_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
       --destination "${CI_REGISTRY_IMAGE}"
