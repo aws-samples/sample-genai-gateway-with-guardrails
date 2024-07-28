@@ -77,13 +77,15 @@ build and push docker image:
   variables:
     AWS_DEFAULT_REGION: REGION_NAME
     CI_REGISTRY_IMAGE: 851725374757.dkr.ecr.us-east-1.amazonaws.com/genai-gateway-repo-dev
+    IMAGE_TAG: $CI_REGISTRY_IMAGE:${CI_COMMIT_REF_SLUG//\//-}
   image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   script:
     - echo $ECR_REGISTRY_PASSWORD
+    - echo $IMAGE_TAG
     - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"AWS\",\"password\":\"$ECR_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
-      --destination "${CI_REGISTRY_IMAGE}"
+      --destination "${IMAGE_TAG}"
 
