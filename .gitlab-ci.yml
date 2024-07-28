@@ -13,7 +13,7 @@ variables:
   DOCKER_TLS_CERTDIR: ""
 
 stages:
-    - build_and_push
+  #  - build_and_push
     - dev_plan
     - dev_apply
 
@@ -36,14 +36,9 @@ build and push docker image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   script:
-    - apt --version
-    - echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
+    - echo "{\"auths\":{\"$CI_REGISTRY\":{\"username\":\"$CI_REGISTRY_USER\",\"password\":\"$CI_REGISTRY_PASSWORD\"}}}" > /kaniko/.docker/config.json
     - /kaniko/executor
       --context "${CI_PROJECT_DIR}"
-      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
-      --build-arg AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
-      --build-arg AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
-      --build-arg AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
       --destination "${CI_REGISTRY_IMAGE}"
 
 dev_plan:
@@ -57,14 +52,17 @@ dev_plan:
       - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
-        - cd ${TF_ROOT}
-        - terraform init -backend-config=dev.conf
-        - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
+      - echo "ECR_LOGIN_PASSWORD=`aws ecr get-login-password`"> build.env
+        #- cd ${TF_ROOT}
+        #- terraform init -backend-config=dev.conf
+        #- terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
     environment:
       name: dev
     artifacts:
       paths:
         - ${TF_ROOT}/tf-dev-plan
+      reports:
+        dotenv: build.env
 dev_apply:
     stage: dev_apply
     before_script:
