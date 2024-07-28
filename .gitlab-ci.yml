@@ -36,7 +36,8 @@ build and push docker image:
     name: gcr.io/kaniko-project/executor:debug
     entrypoint: [""]
   script:
-    -  mkdir -p /kaniko/.docker
+    - curl --version
+    - mkdir -p /kaniko/.docker
     -  echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
     -  /kaniko/executor
       --context "${CI_PROJECT_DIR}"
