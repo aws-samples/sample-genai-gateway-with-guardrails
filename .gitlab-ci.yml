@@ -13,6 +13,7 @@ variables:
   DOCKER_TLS_CERTDIR: ""
 
 stages:
+    - build_and_push
     - dev_plan
     - dev_apply
 
@@ -21,6 +22,26 @@ image:
   entrypoint:
     - '/usr/bin/env'
     - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
+
+
+build and push docker image:
+  stage: build_and_push
+  only:
+    variables:
+        - $CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/
+  variables:
+    AWS_DEFAULT_REGION: REGION_NAME
+    CI_REGISTRY_IMAGE: 851725374757.dkr.ecr.us-east-1.amazonaws.com/genai-gateway-repo-dev
+  image:
+    name: gcr.io/kaniko-project/executor:debug
+    entrypoint: [""]
+  script:
+    -  mkdir -p /kaniko/.docker
+    -  echo "{\"credsStore\":\"ecr-login\"}" > /kaniko/.docker/config.json
+    -  /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination "${CI_REGISTRY_IMAGE}:${CI_COMMIT_TAG}"
 
 dev_plan:
     stage: dev_plan
