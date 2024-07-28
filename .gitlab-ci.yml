@@ -25,7 +25,7 @@ image:
 
 
 
-dev_plan:
+Run Terraform PLAN on dev:
     stage: dev_plan
     before_script:
       - yum install -y yum-utils jq
@@ -37,6 +37,7 @@ dev_plan:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
       - echo "$CI_REGISTRY_PASSWORD=`aws ecr get-login-password`"> ${TF_ROOT}/build.env
+      - cd ${TF_ROOT}
       - terraform init -backend-config=dev.conf
       - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
     environment:
@@ -46,7 +47,8 @@ dev_plan:
         - ${TF_ROOT}/tf-dev-plan
       reports:
         dotenv: ${TF_ROOT}/build.env
-dev_apply:
+
+Run Terraform APPLY on dev:
     stage: dev_apply
     before_script:
       - yum install -y yum-utils jq
