@@ -84,7 +84,7 @@ resource "aws_glue_crawler" "gateway_crawlers" {
   }
 
   schema_change_policy {
-    update_behavior = "LOG"
+    update_behavior = "UPDATE_IN_DATABASE"
   }
 }
 
