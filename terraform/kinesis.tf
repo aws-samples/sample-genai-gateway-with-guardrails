@@ -90,7 +90,7 @@ resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
            enabled = true
         }
     # Example prefix using partitionKeyFromQuery, applicable to JQ processor
-    prefix              = "data/dt=!{partitionKeyFromQuery:dt}/appid=!{partitionKeyFromQuery:appid}"
+    prefix              = "data/dt=!{partitionKeyFromQuery:dt}/appid=!{partitionKeyFromQuery:appid}/"
     error_output_prefix = "errors/!{firehose:error-output-type}/"
     processing_configuration {
       enabled = true
