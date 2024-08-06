@@ -75,6 +75,7 @@ resource "aws_iam_role_policy" "glue_role_policy" {
 #TODO Need to read and cross link with firehose sink
 resource "aws_glue_crawler" "gateway_crawlers" {
   for_each = var.kinesis_streams
+  #schedule      = "cron(0 1 * * ? *)" #commenting to save costs
   name          = "${var.project_code}_${each.value}_${var.environment}_crawler"
   role          = aws_iam_role.glue_role.arn
   database_name = aws_glue_catalog_database.audit_db.name
@@ -85,6 +86,7 @@ resource "aws_glue_crawler" "gateway_crawlers" {
 
   schema_change_policy {
     update_behavior = "UPDATE_IN_DATABASE"
+    delete_behavior = "DELETE_FROM_DATABASE"
   }
 }
 
