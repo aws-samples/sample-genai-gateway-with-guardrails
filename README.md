@@ -88,7 +88,7 @@ The script generates SSL certificates for secure communication, sets up authenti
 When the task exists, the Gateway application will stopped.
 4. nginx.conf: This NGINX configuration file sets up a web server that listens on port 8443 for HTTPS connections, load balances requests across two backend servers, and handles various URL paths and proxying behavior.
 5. serve.py: Python script sets up an NGINX web server and two Gunicorn workers to serve ASGI applications. It handles process management, signal handling, and logging configuration for the NGINX and Gunicorn processes.
-
+6. asgi.py: 
 #### Step 0: Pre-requisites
 - Docker CLI
 - AWS IAM user with full Bedrock (OpenAI API access is not currently permitted in Amazon environment) and Secrets Manager permissions (to generate access tokens for the gateway, and validating API requests)
@@ -154,3 +154,4 @@ You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to
 * Include OpenAI access keys once permission is obtained
 * Add API route for automated token generation
 * Add central guardrail for Bedrock and external LLMs
+* Enabling Amazon CloudWatch error logging on Firehose
