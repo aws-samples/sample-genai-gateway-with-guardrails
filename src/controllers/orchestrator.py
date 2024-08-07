@@ -4,7 +4,6 @@ from src.utils.payloadschema import Payload
 from src.persistence.persistence import ConcurrentPersistence
 from src.utils.gatewaylogger import Glogger
 
-
 openai_generator = OpenAIGenerator()
 bedrock_generator = BedrockGenerator()
 concurrent_persistence = ConcurrentPersistence()
@@ -14,7 +13,7 @@ class GenAIOrchestrator:
         pass
     
     def async_streaming(self, payload: Payload):
-        if payload.provider == "openai-streaming":
+        if payload.provider == "azure-openai":
             Glogger.log("LAYER: ORCHESTRATOR: OpenAI Streaming is WIP. Worker ID [{os.getpid()}]")
             return openai_generator.async_openai_generator(payload)
         elif payload.provider == "amazon-bedrock":
@@ -22,7 +21,7 @@ class GenAIOrchestrator:
             return bedrock_generator.async_bedrock_stream(payload)
             
     async def async_nonstreaming(self, payload: Payload):
-        if payload.provider == "openai":
+        if payload.provider == "azure-openai":
             Glogger.log("LAYER: ORCHESTRATOR: OpenAI Non-Streaming is WIP. Worker ID [{os.getpid()}]")
             return await openai_generator.async_openai(payload)
         elif payload.provider == "amazon-bedrock":

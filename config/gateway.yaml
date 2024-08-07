@@ -3,7 +3,8 @@ deployment_region: us-east-1
 #loglevel: INFO
 dateformat: "%Y-%m-%d %H:%M:%S%z"
 allowedProviders: ["amazon-bedrock", "azure-openai", "meta"]
-allowedModels : ["amazon.titan-text", "amazon.titan-embed", "gpt-35-turbo", "gpt-4-32k", "gpt-35-turbo-16k", "meta.llama3", "anthropic.claude"]
+allowedModels : ["amazon.titan-text", "amazon.titan-embed", "meta.llama3", "anthropic.claude", 
+                "gpt-35-turbo", "gpt-4-32k", "gpt-35-turbo-16k", "gpt-4o", "text-embedding-3-small", "text-embedding-3-large", "text-embedding-ada-002"]
 authorizationconf : 
     genaigateway_access_list:  "genaigateway_access_list_dev" #${AUTHORIZATION_MAP} 
     cache: 
@@ -16,10 +17,10 @@ persistence:
     metadatastream: "genai-gateway_gw-metrics_dev" #{GATEWAY_METRICS}
 OpenAICreds: 
     secret: 
-        ApiBase: "" #{OPENAI_API_BASE}
-        ApiKey: "" #{OPENAI_API_KEY}
-    ApiVersion: ""
-    tier: ""
+        ApiBase: ""
+        ApiKey: ""
+        ApiVersion: ""
+    tier: "demo"
     region: ""
     client:
         max_retries: 3
