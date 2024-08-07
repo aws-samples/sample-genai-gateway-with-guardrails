@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 import os
 
 # route for the gateway endpoint
-route ="streamprocess" #"embed" # "process"#
+route ="process"#"streamprocess" #"embed" # 
 #url = f"https://localhost:9000/{route}"
 url = f"https://0.0.0.0:9000/{route}"
 appid = "admin"
@@ -23,8 +23,8 @@ MODEL_TO_TEST = "anthropic.claude-3-sonnet-20240229-v1:0"
 #MODEL_TO_TEST = "anthropic.claude-3-opus-20240229-v1:0"  --- Not available
 
 
-user_prompt = "Write a very short paragraph on chatbots."
-system_prompt = "You are a chatbot expert."
+user_prompt = "Compare EV and ICE cars."
+system_prompt = "You are a car expert."
 number_of_tests = 1
 
 def get_prompt():
@@ -102,6 +102,8 @@ async def get_event():
    async with aiohttp.ClientSession(connector=conn, trust_env=True) as session:
        for i in range(number_of_tests):
            gw_request = generate_payload(i)
+           with open('example_payload.json', 'w') as fp:
+               fp.write(json.dumps(gw_request))
            async with session.post(url, headers=gateway_headers, json=gw_request) as response:
                print(f"Response status {response.status}")
                if response.status == 200:
@@ -110,10 +112,15 @@ async def get_event():
                            chunk = await response.content.readline()
                            if not chunk:
                                break
-                           obj = json.loads(json.loads(chunk.decode('utf-8')).get("responsebody"))
+                           chunk_obj = json.loads(chunk.decode('utf-8'))
+                           obj = json.loads(chunk_obj.get("responsebody"))
                            yield obj
+                       with open('example_resp_chunk.json', 'w') as fp:
+                           fp.write(json.dumps(chunk_obj)) 
                    else: # process or embed
                         result = await response.json()
+                        with open('example_resp.json', 'w') as fp:
+                           fp.write(json.dumps(result)) 
                         print(f"Response {i}: {result.get('responsebody')}")
                else:
                    print(f"Error: {response.status}, rootcause is {await response.json()}")

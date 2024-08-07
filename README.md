@@ -1,13 +1,79 @@
 # GenAI Gateway
-Scalable gateway to AWS-hosted and external LLMs with auditing, monitoring and analytics capabilities
+GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. The architecture diagram is depicted below:
 
 ![architecture](GenAIArchitectureWithAlarms.jpg)
 
 The GenAI Gateway leverages: 
-- NGinx to provide production-grade scalability and security
+- Nginx to provide maximum performance and stability of the application by load balancing requests within each container
 - Gunicorn is a Python WSGI (Web Server Gateway Interface) HTTP server that is commonly used to serve Python web applications in production environments. It is a high-performance server that can handle multiple worker processes and concurrent requests efficiently. Gunicorn supports synchronous communications only, but has robust process management functionality.
 - Uvicorn to provide lightweight and asynchronous request handling. Although Gunicorn is a synchronous, is supports using Async worker types like Uvicorn with which Async communication can be established. This is needed for applications with longer wait times. In case of fetching responses from LLMs we should anticipate higher wait times.
 - FASTAPI to serve the actual requests at the application layer
+- AWS ECS Fargate to host the containerized application on AWS, and AWS Auto Scaling to scale up or down the tasks/containers automatically
+- AWS ALB for load balanccing of requests across ECS containers
+- AWS Secrets Manager for storing GenAI Gateway's API access tokens, as well as external LLM's access tokens (e.g., Azure OpenAI)
+- AWS CloudWatch for logging and alerting (e.g., when 500 errors happen)
+- AWS SNS for notification to distribution list (e.g., when 500 errors happen)
+- Amazon S3 for persisting requests and responses at the transaction level, for compliance
+- Amazon DynamoDB for storing transaction metadata including token counts for chargeback and analytics
+- Amazon SQS and Lambda for making persistence to S3 and DynamoDB asynchronously 
+- Amazon Bedrock LLMs
+- Amazon ECR for storing Docker images
+- Terraform for resource provisioning
+- GitLab Pipeline for CI/CD
+
+## API Contract
+
+GenAI Gateway provides HTTP APIs with `POST` method and `json` payload format. The following endpoints are supported:
+
+- **/streamprocess** will generate response in streaming mode. The consumer will receive a stream of events. 
+- **/process** will generate response in non-streaming model. The consumer will receive the full response in one pass. 
+- **/embed** will vectorize the provided input. The consumer will receive the full response in one pass.
+
+Details of the API contract are provided below. 
+
+### Request headers
+
+| Field | Type | Mandatory | Example | Description |
+| ----------- | ----------- | ----------- | ----------- | ----------- |
+| appid | String | Y | my_app_id | The application ID for which the API token has been generated |
+| apitoken | String | Y | 176d8f52-327e-4de4-b960-0c3b9a694a94 | The API token provided for the app |
+
+### Request payload
+
+| Field | Type | Mandatory | Example | Description |
+| ----------- | ----------- | ----------- | ----------- | ----------- |
+| requestid | String | Y | 2f35c4da029a4402b5f02054c87b227a | The request ID which must be a valid UUID|
+| requestdatetime | String | N | 2024-07-23T18:29:17+0000 | Request datatime in "%Y-%m-%dT%H:%M:%S%z" format. If not provided, transaction date will be taken as requestdatetime |
+| appid | String | Y | my_app_id | The consumer application ID. It must match the appid and apitoken provided for authentication |
+| userid | String | Y | user1 | The user ID. This allows consumer aplications to track usage by users |
+| costcenter | String | Y | 12345 | The cost center of the consuming application |
+| provider | String | Y | amazon-bedrock, azure-openai | Name of the model vendor |
+| apicontext | String | N | chatcompletions | Type of vendor API being called |
+| requestbody | Object | Y | <code>{<br> &emsp; "model": "anthropic.claude-3-sonnet-20240229-v1:0",<br> &emsp; "body": {<br> &emsp; &emsp; &emsp;"anthropic_version": "bedrock-2023-05-31",<br> &emsp; &emsp; &emsp;"max_tokens": 20,<br> &emsp; &emsp; &emsp;"system": "You are a car expert.",<br> &emsp; &emsp; &emsp;"messages": [ <br> &emsp; &emsp; &emsp; &emsp; { <br> &emsp; &emsp; &emsp; &emsp; &emsp; "role": "user", <br> &emsp; &emsp; &emsp; &emsp; &emsp; "content": "Compare EV and ICE cars." <br> &emsp; &emsp; &emsp; &emsp; } <br> &emsp; &emsp; &emsp;] <br> &emsp; }, <br> &emsp; "accept": "application/json", <br> &emsp; "contentType": "application/json" <br> }</code> | Body of the request. This is identical to the request payload required by model provider |
+
+### Response codes
+
+| HTTP code | Description | Comments |
+| ----------- | ----------- | ----------- |
+| 200 | OK | When the GenAI Gateway responds correctly | 
+| 500 | Internal Server Error | When there is an exception in the GenAI Gateway, either due to a runtime error or any system exception. The exceptions are logged in the CloudWatch | 
+| 422 | Invalid Payload | When the request payload does not contain one or more of the required fileds, or not in the correct format (e.g., invalid JSON string). | 
+| 401 | Unauthorized | When the request is made from an unauthorized application | 
+
+### Response payload
+
+| Field | Type | Example | Description |
+| ----------- | ----------- | ----------- | ----------- | 
+| transactionid | String | 4b065ee1-91cd-425b-8899-c33a21332c02 | The transaction ID |
+| transactionstartdate | String | 2024-07-23T18:29:17+0000 | Transaction datatime in "%Y-%m-%dT%H:%M:%S%z" format|
+| requestid | String | 2f35c4da029a4402b5f02054c87b227a | The request ID |
+| requestdatetime | String | 2024-07-23T18:29:17+0000 | Request datatime in "%Y-%m-%dT%H:%M:%S%z" format|
+| appid | String | my_app_id | The consumer application ID|
+| userid | String | user1 | The user ID. This allows consumer aplications to track usage by users |
+| costcenter | String | 12345 | The cost center of the consuming application |
+| provider | String | amazon-bedrock, azure-openai | Name of the model vendor |
+| requestbody | Object | <code>{<br> &emsp; "model": "anthropic.claude-3-sonnet-20240229-v1:0",<br> &emsp; "body": {<br> &emsp; &emsp; &emsp;"anthropic_version": "bedrock-2023-05-31",<br> &emsp; &emsp; &emsp;"max_tokens": 20,<br> &emsp; &emsp; &emsp;"system": "You are a car expert.",<br> &emsp; &emsp; &emsp;"messages": [ <br> &emsp; &emsp; &emsp; &emsp; { <br> &emsp; &emsp; &emsp; &emsp; &emsp; "role": "user", <br> &emsp; &emsp; &emsp; &emsp; &emsp; "content": "Compare EV and ICE cars." <br> &emsp; &emsp; &emsp; &emsp; } <br> &emsp; &emsp; &emsp;] <br> &emsp; }, <br> &emsp; "accept": "application/json", <br> &emsp; "contentType": "application/json" <br> }</code> | Body of the request |
+| responsebody | Object | <code>{<br> &emsp; "id": "msg_bdrk_01HEcTUpASyQrdr97Zb1kDpa", <br> &emsp; "type": "message", <br> &emsp; "role": "assistant", <br> &emsp; "model": "claude-3-sonnet-20240229", <br> &emsp; "content": [ <br> &emsp; &emsp; { <br> &emsp; &emsp; &emsp; "type": "text", <br> &emsp; &emsp; &emsp; "text": "Certainly! Here's a comparison of electric vehicles (EVs) and internal combustion engine " <br> &emsp; &emsp; } <br> &emsp; ], <br> &emsp; "stop_reason": "max_tokens", <br> &emsp; "stop_sequence": null, <br> &emsp; "usage": { <br> &emsp; &emsp; "input_tokens": 21, <br> &emsp; &emsp; "output_tokens": 20 <br> &emsp; } <br> }</code> | JSON containing full response from the vendor. In case of streaming, the response will come in chunks|
 
 ## Deployment Guide
 
@@ -84,7 +150,7 @@ To start uvicorn in debug mode, add reload and reload-dir options as below
 You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to your local GenAI Gateway at
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
-## POTENTIAL NEXT STEPS
-* Include Open AI access keys once permission obtained
+## NEXT STEPS
+* Include OpenAI access keys once permission is obtained
 * Add API route for automated token generation
-* Provide cost computations in addition to the existing token counts
+* Add central guardrail for Bedrock and external LLMs

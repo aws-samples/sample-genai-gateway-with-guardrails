@@ -35,8 +35,8 @@ class TokensCalculator:
     
     async def num_tokens_from_string(self, string: str) -> int:
         """Returns the number of tokens in a text string."""
-        encoding = tiktoken.encoding_for_model(self.encoding_name)
-        num_tokens = encoding.count_tokens(string)
+        encoding = tiktoken.get_encoding(self.encoding_name)
+        num_tokens = len(encoding.encode(string))
         return num_tokens
     
     async def prompt_tokens_from_messages(self, messages: List[Dict[str, str]]) -> int:
