@@ -12,13 +12,13 @@ authorizationconf :
         ttl: 14400 
 persistence:
     enabled: True #False #
-    datastream: "genai-gateway_gw-data-stream-confidential_dev"
-    metadatastream: "genai-gateway_gw-metrics_dev"
+    datastream: "genai-gateway_gw-data-stream-confidential_dev" #{GATEWAY_AUDIT_DATA}
+    metadatastream: "genai-gateway_gw-metrics_dev" #{GATEWAY_METRICS}
 OpenAICreds: 
     secret: 
-        ApiBase: ""
-        ApiKey: ""
-        ApiVersion: ""
+        ApiBase: "" #{OPENAI_API_BASE}
+        ApiKey: "" #{OPENAI_API_KEY}
+    ApiVersion: ""
     tier: ""
     region: ""
     client:
