@@ -5,42 +5,20 @@ resource "aws_ecs_cluster" "genaigatewayecs"{
   }
 }
 
-resource "aws_iam_role" "genai_task_execution_role" {
-  name = "${var.project_code}-${var.environment}-genaiTaskExecutionRole"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Effect = "Allow"
-        Principal = {
-          Service = "ecs-tasks.amazonaws.com"
-        }
-        Action = "sts:AssumeRole"
-      }
-    ]
-  })
-
-  tags = {
-    Name = "genaiTaskExecutionRole"
-  }
-}
 
 resource "aws_ecs_task_definition" "nginx" {
   family                   = "genai-task"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
-  cpu                      = "512"
-  memory                   = "1024"
+  cpu                      = "256"
+  memory                   = "512"
   execution_role_arn       = aws_iam_role.genai_task_execution_role.arn
-  # task_role_arn = "arn:aws:iam::851725374757:role/ECSTaskRole"
-  # task_role_arn = aws_iam_role.genai_task_role.arn
-
+  task_role_arn = aws_iam_role.genai_task_role.arn
 
   container_definitions = jsonencode([
     {
-      name      = "${var.project_code}-${var.environment}-genaitaskdef"
-      image     = "nginx"
+      name      = "${var.project_code}-${var.environment}-genai"
+      image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.aws_region.current.id}.amazonaws.com/genai-gateway-repo-dev:latest"
       essential = true
       portMappings = [
         {
@@ -53,10 +31,88 @@ resource "aws_ecs_task_definition" "nginx" {
         "logDriver": "awslogs",
         "options": {
           "awslogs-group": "ecs/genai-task",
-          "awslogs-region": "us-east-1",
+          "awslogs-region": "${data.aws_region.current.id}",
           "awslogs-stream-prefix": "ecs"
         }
       }
     }
   ])
+}
+
+resource "aws_ecs_service" "genaigatewayservice" {
+  name            = "webapp-service"
+  cluster         = aws_ecs_cluster.genaigatewayecs.id
+  task_definition = aws_ecs_task_definition.nginx.arn
+  desired_count   = 5
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = module.vpc.private_subnets
+    security_groups  = [aws_security_group.ecs_sg.id]
+    assign_public_ip = false
+  }
+
+  load_balancer {
+    target_group_arn = aws_lb_target_group.genaiecs.arn
+    container_name   = "${var.project_code}-${var.environment}-genai"
+    container_port   = 8443
+  }
+
+}
+
+resource "aws_lb_target_group" "genaiecs" {
+  name     = "terraform-ecs-tg"
+  port     = 443
+  protocol = "HTTPS"
+  target_type = "ip"
+  vpc_id   = module.vpc.vpc_id
+  health_check {
+    path                = "/healthz"
+    interval            = 30
+    timeout             = 5
+    healthy_threshold   = 3
+    unhealthy_threshold = 3
+    matcher             = "200-399"
+    protocol = "HTTPS"
+  }
+
+  tags = {
+    Name = "terraform-ecs-tg"
+  }
+}
+
+# ALB HTTPS Listener
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.terrform-genai.arn
+  port              = "443"
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-2016-08"
+  certificate_arn   = "arn:aws:acm:${data.aws_region.current.id}:${data.aws_caller_identity.current.account_id}:certificate/36103112-2637-464c-a243-db13abddd3dd"
+
+  default_action {
+    type                    = "forward"
+    target_group_arn        = aws_lb_target_group.genaiecs.arn
+  }
+}
+
+resource "aws_security_group" "ecs_sg" {
+  vpc_id = module.vpc.vpc_id
+
+  ingress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    security_groups = [aws_security_group.alb_sg.id]
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name = "ecs_sg"
+  }
 }
