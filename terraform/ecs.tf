@@ -10,8 +10,8 @@ resource "aws_ecs_task_definition" "nginx" {
   family                   = "genai-task"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
-  cpu                      = "256"
-  memory                   = "512"
+  cpu                      = "512"
+  memory                   = "1024"
   execution_role_arn       = aws_iam_role.genai_task_execution_role.arn
   task_role_arn = aws_iam_role.genai_task_role.arn
 
@@ -20,6 +20,12 @@ resource "aws_ecs_task_definition" "nginx" {
       name      = "${var.project_code}-${var.environment}-genai"
       image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.aws_region.current.id}.amazonaws.com/genai-gateway-repo-dev:latest"
       essential = true
+      environment = [
+          {
+              "name": "OPENAI_API_VERSION",
+              "value": "notinuse"
+          }
+      ]
       portMappings = [
         {
           containerPort = 8443
