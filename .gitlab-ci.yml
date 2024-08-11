@@ -109,8 +109,11 @@ push_docker_image_on_dev:
     - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
     - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI
   needs:
+    - job: run_terraform_apply_for_ecr_on_dev
+      artifacts: true
     - job: build_docker_image_on_dev
       artifacts: true
+
 
 run_terraform_apply_on_dev:
     stage: dev-tf-apply
