@@ -96,7 +96,7 @@ build_docker_image_on_dev:
     when: on_success
     expire_in: 30 mins
 
-push_docker_image_on_dev-dev:
+push_docker_image_on_dev:
   stage: dev-docker-push
   environment:
     name: dev
@@ -109,8 +109,6 @@ push_docker_image_on_dev-dev:
     - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
     - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI
   needs:
-    - job: run_terraform_apply_on_dev
-      artifacts: true
     - job: build_docker_image_on_dev
       artifacts: true
 
