@@ -114,7 +114,13 @@ resource "aws_iam_policy" "genai_task_policy" {
                 }
             }
         },
-
+        {
+          Effect = "Allow"
+          Action = [
+            "kinesis:PutRecord"
+          ]
+          Resource = "*"
+        },
         {
           Effect = "Allow"
           Action = [
