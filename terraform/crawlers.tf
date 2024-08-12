@@ -1,5 +1,5 @@
-resource "aws_glue_catalog_database" "audit_db" {
-  name = "audit_db"
+resource "aws_glue_catalog_database" "gw_db" {
+  name = "${var.project_code}_${var.environment}_db"
 }
 
 # Define the IAM policy document for the Glue role
@@ -78,7 +78,7 @@ resource "aws_glue_crawler" "gateway_crawlers" {
   #schedule      = "cron(0 1 * * ? *)" #commenting to save costs
   name          = "${var.project_code}_${each.value}_${var.environment}_crawler"
   role          = aws_iam_role.glue_role.arn
-  database_name = aws_glue_catalog_database.audit_db.name
+  database_name = aws_glue_catalog_database.gw_db.name
 
   s3_target {
     path = "s3://${aws_s3_bucket.gateway_data.bucket}/${var.project_code}_${each.value}_${var.environment}_firehose"

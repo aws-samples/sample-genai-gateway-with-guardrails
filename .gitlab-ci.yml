@@ -15,9 +15,10 @@ variables:
 
 stages:
     - dev-tf-plan
-    - dev-tf-apply
+    - dev-tf-apply-ecr
     - dev-docker-build
     - dev-docker-push
+    - dev-tf-apply
 
 image:
   name: amazon/aws-cli:latest
@@ -43,8 +44,9 @@ run_terraform_plan_on_dev:
     artifacts:
       paths:
         - ${TF_ROOT}/tf-dev-plan
-run_terraform_apply_on_dev:
-    stage: dev-tf-apply
+
+run_terraform_apply_for_ecr_on_dev:
+    stage: dev-tf-apply-ecr
     before_script:
       - yum install -y yum-utils jq
       - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
@@ -56,7 +58,7 @@ run_terraform_apply_on_dev:
     script:
        - cd ${TF_ROOT}
        - terraform init -backend-config=dev.conf
-       - terraform apply -input=false ${TF_ROOT}/tf-dev-plan
+       - terraform apply -target  aws_ecr_repository.ecr_repo -input=false ${TF_ROOT}/tf-dev-plan
        - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password --region $AWS_DEFAULT_REGION `">> build.env
        - echo "ECR_REPOSITORY_URI=`terraform output -json ecr_repository_url | jq -r '.'`" >> build.env
     environment:
@@ -70,7 +72,7 @@ run_terraform_apply_on_dev:
         - ${TF_ROOT}/tf-dev-plan
       reports:
         dotenv: ${TF_ROOT}/build.env
-      expire_in: 30 mins
+      expire_in: 1 mins
 
 
 build_docker_image_on_dev:
@@ -89,7 +91,7 @@ build_docker_image_on_dev:
     name: dev
   when: manual
   needs:
-    - job: run_terraform_apply_on_dev
+    - job: run_terraform_apply_for_ecr_on_dev
       artifacts: false
 
   artifacts:
@@ -98,7 +100,7 @@ build_docker_image_on_dev:
     when: on_success
     expire_in: 30 mins
 
-push_docker_image_on_dev-dev:
+push_docker_image_on_dev:
   stage: dev-docker-push
   environment:
     name: dev
@@ -106,12 +108,33 @@ push_docker_image_on_dev-dev:
     name: gcr.io/go-containerregistry/crane:debug
     entrypoint: [""]
   script:
-    - echo $ECR_REGISTRY_USER
     - echo $ECR_REGISTRY_PASSWORD
     - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
     - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI
   needs:
-    - job: run_terraform_apply_on_dev
+    - job: run_terraform_apply_for_ecr_on_dev
       artifacts: true
     - job: build_docker_image_on_dev
       artifacts: true
+
+
+run_terraform_apply_on_dev:
+    stage: dev-tf-apply
+    before_script:
+      - yum install -y yum-utils jq
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum -y install terraform
+      - aws_credentials=$(aws sts assume-role --role-arn ${AWS_PIPELINE_DEPLOY_ROLE} --role-session-name "RoleSession" --output json)
+      - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
+      - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
+      - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
+    script:
+       - cd ${TF_ROOT}
+       - terraform init -backend-config=dev.conf
+       - terraform apply -input=false ${TF_ROOT}/tf-dev-plan
+    environment:
+      name: dev
+    when: manual
+    needs:
+      - job: run_terraform_plan_on_dev
+        artifacts: true

@@ -7,7 +7,7 @@ resource "aws_s3_bucket" "elb_logs" {
 }
 
 resource "aws_s3_bucket" "gateway_data" {
-  bucket = "${local.account_id}-${var.project_code}-genai-gateway-${var.environment}"
+  bucket = "${local.account_id}-${var.project_code}-${var.environment}"
 
   tags = {
     Name = "${local.account_id}-${var.project_code}-data-${var.environment}"
