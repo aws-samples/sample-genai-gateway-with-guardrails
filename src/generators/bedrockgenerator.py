@@ -114,6 +114,6 @@ class BedrockGenerator:
         meta_dict['transactionendtime'] = transaction_end_time.strftime(GatewayConfig.get("dateformat","%Y-%m-%d %H:%M:%S%z"))
         
         persist_dict = meta_dict.copy()
-        persist_dict['requestbody'] = request_body
-        persist_dict['responsebody'] = response_body   
+        persist_dict['requestbody'] = json.dumps(request_body)
+        persist_dict['responsebody'] = json.dumps(response_body)
         await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)    

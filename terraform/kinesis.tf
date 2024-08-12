@@ -1,9 +1,9 @@
 resource "aws_kinesis_stream" "gateway-kinesis-data-streams" {
-  for_each         = var.kinesis_streams
+  for_each =  var.kinesis_streams
   name             = "${var.project_code}_${each.value}_${var.environment}"
   shard_count      = 2
   retention_period = 48
-
+  
   shard_level_metrics = [
     "IncomingBytes",
     "OutgoingBytes",
@@ -31,7 +31,7 @@ data "aws_iam_policy_document" "firehose_role_policy" {
     resources = [
       for stream in aws_kinesis_stream.gateway-kinesis-data-streams : "${stream.id}"
     ]
-
+    
   }
 
   statement {
@@ -77,41 +77,21 @@ data "aws_iam_policy_document" "assume_role_policy" {
 
 
 resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
-  for_each    = var.kinesis_streams
-  name        = "${var.project_code}_${each.value}_${var.environment}_firehose"
-  destination = "extended_s3"
-
-  extended_s3_configuration {
-    role_arn           = aws_iam_role.firehose_role.arn
-    bucket_arn         = aws_s3_bucket.gateway_data.arn
-    buffering_size     = 64
-    compression_format = "Snappy"
+    for_each = var.kinesis_streams
+    name        = "${var.project_code}_${each.value}_${var.environment}_firehose"
+    destination = "extended_s3"
+  
+    extended_s3_configuration {
+        role_arn       = aws_iam_role.firehose_role.arn
+        bucket_arn     = aws_s3_bucket.gateway_data.arn
+        buffering_size = 64
     # https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html
-    dynamic_partitioning_configuration {
-      enabled = true
-    }
-    data_format_conversion_configuration {
-      input_format_configuration {
-        deserializer {
-          hive_json_ser_de {}
+        dynamic_partitioning_configuration {
+           enabled = true
         }
-      }
-
-      output_format_configuration {
-        serializer {
-          parquet_ser_de {}
-        }
-      }
-
-      schema_configuration {
-        database_name = aws_glue_catalog_database.gw_db.name
-        role_arn      = aws_iam_role.firehose_role.arn
-        table_name    = "${var.project_code}_${each.value}_${var.environment}_firehose"
-      }
-    }
     # Example prefix using partitionKeyFromQuery, applicable to JQ processor
     #Note the trn_dt and app_id used as partition fields to avoid duplicate columns while crawling saved data
-    prefix              = "${var.project_code}_${each.value}_${var.environment}_firehose/trn_dt=!{partitionKeyFromQuery:dt}/app_id=!{partitionKeyFromQuery:appid}/"
+    prefix = "${var.project_code}_${each.value}_${var.environment}_firehose/trn_dt=!{partitionKeyFromQuery:dt}/app_id=!{partitionKeyFromQuery:appid}/"
     error_output_prefix = "errors/!{firehose:error-output-type}/"
     processing_configuration {
       enabled = true
