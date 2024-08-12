@@ -15,7 +15,8 @@ class ConcurrentPersistence:
         transaction_id = data_dict['transactionid']
         Glogger.log(f"Persistence enabled is {self.PERSISTENCE_ENABLED}")
         if self.PERSISTENCE_ENABLED is False:
-            Glogger.log(f"Persistence is disabled. Skipping persistence for request id {request_id} and transaction id {transaction_id}")
+            Glogger.log(f"stream name is {streamname} and message is {data_dict}")
+            Glogger.log(f"Persistence is disabled. Skipping persistence for request id {request_id} and transaction id {transaction_id}") 
             return
         session = aioboto3.Session()
         async with session.client('kinesis') as kinesis_client:

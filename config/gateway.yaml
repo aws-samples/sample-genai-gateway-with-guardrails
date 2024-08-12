@@ -12,8 +12,8 @@ authorizationconf :
         ttl: 14400 
 persistence:
     enabled: True #False #
-    datastream: "genai-gateway_gw-data-stream-confidential_dev" #{GATEWAY_AUDIT_DATA}
-    metadatastream: "genai-gateway_gw-metrics_dev" #{GATEWAY_METRICS}
+    datastream: "genai-gateway_all_data_confidential_dev" #{GATEWAY_AUDIT_DATA}
+    metadatastream: "genai-gateway_metrics_dev" #{GATEWAY_METRICS}
 OpenAICreds: 
     secret: 
         ApiBase: "" #{OPENAI_API_BASE}
