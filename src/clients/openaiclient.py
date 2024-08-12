@@ -24,7 +24,7 @@ class OpenAIClient:
             max_retries=max_retries)
         
     
-    async def  invoke_openai(self, request_body, request_id, transaction_id):
+    async def invoke_openai(self, request_body, request_id, transaction_id):
         messages = request_body.get("messages")
         temperature = request_body.get("temperature", None)
         stream = request_body.get("stream", False)
@@ -40,7 +40,7 @@ class OpenAIClient:
             Glogger.log(f"LAYER: CLIENTS: Invoking OpenAI model: {full_model} for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
             if functions:
                 function_call = request_body.get("function_call",'auto')
-                output = await self.client.acreate_chat_completion(
+                output = await self.client.chat.completions.create(
                     model=full_model,
                     messages=messages,
                     temperature=temperature,
@@ -52,7 +52,7 @@ class OpenAIClient:
                     function_call=function_call
                 )
             else:
-                output = await self.client.completions.create(
+                output = await self.client.chat.completions.create(
                     model=full_model,
                     messages=messages,
                     temperature=temperature,
@@ -87,7 +87,7 @@ class OpenAIClient:
         
         
             
-    async def invoke_openai_embeddings(self, request_body, request_id, transaction_id):   
+    async def invoke_openai_embedding(self, request_body, request_id, transaction_id):   
         Glogger.log(f"LAYER: CLIENTS: Invoking OpenAI embeddings model for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         input_texts = request_body.get("input")
         base_model = request_body.get("model") 

@@ -1,7 +1,7 @@
 # GenAI Gateway
 GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. The architecture diagram is depicted below:
 
-![architecture](GenAIArchitectureWithAlarms.jpg)
+![architecture](genai-gateway-architecture.drawio.png)
 
 The GenAI Gateway leverages: 
 - Nginx to provide maximum performance and stability of the application by load balancing requests within each container

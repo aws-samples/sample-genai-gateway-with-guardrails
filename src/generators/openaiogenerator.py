@@ -4,12 +4,18 @@ from datetime import datetime, timezone
 import logging
 from src.controllers.gatewayconfig import GatewayConfig
 from src.clients.openaiclient import OpenAIClient
+from src.clients.mock_openaiclient import MockOpenAIClient
 from src.utils.tokenscalculator import TokensCalculator
 from src.persistence.persistence import ConcurrentPersistence
 from src.utils.payloadschema import Payload
 from src.utils.payloadprocessor import PayloadProcessor
 
-async_client = OpenAIClient()
+openai_tier = GatewayConfig.get("OpenAICreds").get("tier")
+if openai_tier=="demo":
+    async_client = MockOpenAIClient()
+else:
+    async_client = OpenAIClient()
+
 tokens_calculator = TokensCalculator()
 concurrent_persistence = ConcurrentPersistence()
 
@@ -29,7 +35,7 @@ class OpenAIGenerator:
         response_list = []
         async for item in output:
             item_dict = item.model_dump()
-            if len(item_dict['choices'] > 0):
+            if len(item_dict['choices']) > 0:
                 data = item_dict['choices'][0]['delta']['content']
                 if data:
                     completion_tokens += 1
@@ -45,7 +51,7 @@ class OpenAIGenerator:
         transaction_end_datetime = datetime.now(timezone.utc)
         processing_time = (transaction_end_datetime - transaction_start_datetime).total_seconds()
         logging.info(f"LAYER: GENERATORS: OpenAI processing time: {processing_time} for requestid: {request_id}, transactionid : {transaction_id}. Worker ID [{os.getpid()}]")
-        prompt_tokens = await tokens_calculator.get_openai_completion_tokens(request_body.get("messages"))
+        prompt_tokens = await tokens_calculator.prompt_tokens_from_messages(request_body.get("messages"))
         meta_dict['prompttokens'] = prompt_tokens
         meta_dict['completiontokens'] = completion_tokens
         meta_dict['transactionendtime'] = transaction_end_datetime.strftime(GatewayConfig.get("dateformat","%Y-%m-%d %H:%M:%S%z"))
