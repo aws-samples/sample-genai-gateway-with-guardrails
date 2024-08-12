@@ -52,8 +52,8 @@ class OpenAIGenerator:
         meta_dict['processingtime'] = processing_time
         logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         persist_dict = meta_dict.copy()
-        persist_dict['requestbody'] = request_body
-        persist_dict['responsebody'] = response_list
+        persist_dict['requestbody'] = json.dumps(request_body)
+        persist_dict['responsebody'] = json.dumps(response_list)
         
         try:
             await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
@@ -80,8 +80,8 @@ class OpenAIGenerator:
         logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         persist_dict = meta_dict.copy()
         response['responsebody'] = output_dict
-        persist_dict['requestbody'] = request_body
-        persist_dict['responsebody'] = output_dict
+        persist_dict['requestbody'] = json.dumps(request_body)
+        persist_dict['responsebody'] = json.dumps(output_dict)
         try:
             await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
         except Exception as e:
@@ -107,8 +107,8 @@ class OpenAIGenerator:
         response = meta_dict.copy()
         response['responsebody'] = output_dict
         persist_dict = meta_dict.copy()
-        persist_dict['requestbody'] = response_body
-        persist_dict['responsebody'] = output_dict
+        persist_dict['requestbody'] = json.dumps(response_body)
+        persist_dict['responsebody'] = json.dumps(output_dict)
         logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         try:
             await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
