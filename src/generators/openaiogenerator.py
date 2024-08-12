@@ -58,8 +58,8 @@ class OpenAIGenerator:
         meta_dict['processingtime'] = processing_time
         logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         persist_dict = meta_dict.copy()
-        persist_dict['requestbody'] = request_body
-        persist_dict['responsebody'] = response_list
+        persist_dict['requestbody'] = json.dumps(request_body)
+        persist_dict['responsebody'] = json.dumps(response_list)
         
         try:
             await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
@@ -86,8 +86,8 @@ class OpenAIGenerator:
         logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         persist_dict = meta_dict.copy()
         response['responsebody'] = output_dict
-        persist_dict['requestbody'] = request_body
-        persist_dict['responsebody'] = output_dict
+        persist_dict['requestbody'] = json.dumps(request_body)
+        persist_dict['responsebody'] = json.dumps(output_dict)
         try:
             await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
         except Exception as e:
@@ -98,11 +98,11 @@ class OpenAIGenerator:
     
     @staticmethod
     async def async_openai_embedding(payload):
-        rquest_body, transaction_start_datetime, meta_dict = PayloadProcessor.process(payload)
+        request_body, transaction_start_datetime, meta_dict = PayloadProcessor.process(payload)
         request_id = meta_dict['requestid']
         transaction_id = meta_dict['transactionid']
         logging.info(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
-        embeddings_output = await async_client.invoke_openai_embedding(rquest_body, request_id, transaction_id)
+        embeddings_output = await async_client.invoke_openai_embedding(request_body, request_id, transaction_id)
         output_dict = embeddings_output.model_dump()
         transaction_end_datetime = datetime.now(timezone.utc)
         processing_time = (transaction_end_datetime - transaction_start_datetime).total_seconds()
@@ -113,8 +113,8 @@ class OpenAIGenerator:
         response = meta_dict.copy()
         response['responsebody'] = output_dict
         persist_dict = meta_dict.copy()
-        persist_dict['requestbody'] = rquest_body
-        persist_dict['responsebody'] = output_dict
+        persist_dict['requestbody'] = json.dumps(request_body)
+        persist_dict['responsebody'] = json.dumps(output_dict)
         logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         try:
             await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
