@@ -49,6 +49,19 @@ data "aws_iam_policy_document" "firehose_role_policy" {
       "${aws_s3_bucket.gateway_data.arn}/*"
     ]
   }
+  statement {
+    effect = "Allow"
+    actions = [
+      "glue:GetDatabase",
+      "glue:GetTable",
+      "glue:GetTableVersion",
+      "glue:GetTableVersions",
+      "glue:CreateTable",
+      "glue:UpdateTable",
+      "glue:BatchUpdatePartition"
+    ]
+    resources = ["*"]
+  }
 }
 
 # Create the IAM role for Firehose
@@ -85,7 +98,7 @@ resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
     role_arn           = aws_iam_role.firehose_role.arn
     bucket_arn         = aws_s3_bucket.gateway_data.arn
     buffering_size     = 64
-    compression_format = "Snappy"
+    compression_format = "UNCOMPRESSED"
     # https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html
     dynamic_partitioning_configuration {
       enabled = true
