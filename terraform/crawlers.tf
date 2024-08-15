@@ -58,7 +58,7 @@ data "aws_iam_policy_document" "glue_assume_role_policy" {
 
 # Create the IAM role for Glue
 resource "aws_iam_role" "glue_role" {
-  name               = "glue-role"
+  name               = "${var.project_code}-${var.environment}-glue-role"
   assume_role_policy = data.aws_iam_policy_document.glue_assume_role_policy.json
 }
 
