@@ -29,7 +29,7 @@ run_terraform_plan:
     stage: tf-plan
     before_script:
       - yum install -y yum-utils jq
-      - yum-conf-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
       - yum -y install terraform
       - aws_credentials=$(aws sts assume-role --role-arn ${AWS_PIPELINE_DEPLOY_ROLE} --role-session-name "RoleSession" --output json)
       - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
@@ -47,7 +47,7 @@ run_terraform_apply_for_ecr:
     stage: tf-apply-ecr
     before_script:
       - yum install -y yum-utils jq
-      - yum-conf-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
       - yum -y install terraform
       - aws_credentials=$(aws sts assume-role --role-arn ${AWS_PIPELINE_DEPLOY_ROLE} --role-session-name "RoleSession" --output json)
       - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
@@ -119,7 +119,7 @@ run_terraform_apply:
     stage: tf-apply
     before_script:
       - yum install -y yum-utils jq
-      - yum-conf-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
       - yum -y install terraform
       - aws_credentials=$(aws sts assume-role --role-arn ${AWS_PIPELINE_DEPLOY_ROLE} --role-session-name "RoleSession" --output json)
       - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
