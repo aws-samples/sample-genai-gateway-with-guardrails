@@ -1,12 +1,12 @@
 variable "environment" {
   type        = string
-  default     = "Dev"
+  default     = "dev"
   description = "Environment name"
 }
 
 variable "project_code" {
   type        = string
-  default     = "genai_gateway"
+  default     = "genai-gateway"
   description = "Project code"
 }
 

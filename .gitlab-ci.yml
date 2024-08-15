@@ -57,7 +57,7 @@ run_terraform_apply_for_ecr:
        - cd ${TF_ROOT}
        - terraform init -backend-config=${CI_COMMIT_REF_NAME}.conf
        - terraform workspace select -or-create $CI_COMMIT_REF_NAME
-       - terraform apply -target  aws_ecr_repository.ecr_repo -var-file="${CI_COMMIT_REF_NAME}.tfvars"
+       - terraform apply -target  aws_ecr_repository.ecr_repo -var-file="${CI_COMMIT_REF_NAME}.tfvars" --auto-approve
        - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password --region $AWS_DEFAULT_REGION `">> build.env
        - echo "ECR_REPOSITORY_URI=`terraform output -json ecr_repository_url | jq -r '.'`" >> build.env
     environment:
@@ -129,7 +129,7 @@ run_terraform_apply:
        - cd ${TF_ROOT}
        - terraform init -backend-config=${CI_COMMIT_REF_NAME}.conf
        - terraform workspace select -or-create $CI_COMMIT_REF_NAME
-       - terraform apply -var-file="${CI_COMMIT_REF_NAME}.tfvars"
+       - terraform apply -var-file="${CI_COMMIT_REF_NAME}.tfvars" --auto-approve
     environment:
       name: $CI_COMMIT_REF_NAME
     when: manual
