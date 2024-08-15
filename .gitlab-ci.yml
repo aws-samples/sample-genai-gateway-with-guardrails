@@ -37,9 +37,9 @@ run_terraform_plan:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
       - cd ${TF_ROOT}
-      - terraform init -backend-conf="./conf/${CI_COMMIT_REF_NAME}.conf"
+      - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
       - terraform workspace select -or-create $CI_COMMIT_REF_NAME
-      - terraform plan -var-file="./vars/${CI_COMMIT_REF_NAME}.tfvars"
+      - terraform plan -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars
     environment:
       name: $CI_COMMIT_REF_NAME
 
@@ -55,9 +55,9 @@ run_terraform_apply_for_ecr:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
        - cd ${TF_ROOT}
-       - terraform init -backend-conf=./conf/${CI_COMMIT_REF_NAME}.conf
+       - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
        - terraform workspace select -or-create $CI_COMMIT_REF_NAME
-       - terraform apply -target  aws_ecr_repository.ecr_repo -var-file=./vars/"${CI_COMMIT_REF_NAME}.tfvars" --auto-approve
+       - terraform apply -target  aws_ecr_repository.ecr_repo -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars --auto-approve
        - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password --region $AWS_DEFAULT_REGION `">> build.env
        - echo "ECR_REPOSITORY_URI=`terraform output -json ecr_repository_url | jq -r '.'`" >> build.env
     environment:
@@ -127,9 +127,9 @@ run_terraform_apply:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
        - cd ${TF_ROOT}
-       - terraform init -backend-conf=./conf/${CI_COMMIT_REF_NAME}.conf
+       - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
        - terraform workspace select -or-create $CI_COMMIT_REF_NAME
-       - terraform apply -var-file=./vars/"${CI_COMMIT_REF_NAME}.tfvars" --auto-approve
+       - terraform apply -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars --auto-approve
     environment:
       name: $CI_COMMIT_REF_NAME
     when: manual
