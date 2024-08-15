@@ -39,12 +39,9 @@ run_terraform_plan:
       - cd ${TF_ROOT}
       - terraform init -backend-config=${CI_COMMIT_REF_NAME}.conf
       - terraform workspace select -or-create $CI_COMMIT_REF_NAME
-      - terraform plan -var-file="${CI_COMMIT_REF_NAME}.tfvars" -out "tf-${CI_COMMIT_REF_NAME}-plan"
+      - terraform plan -var-file="${CI_COMMIT_REF_NAME}.tfvars"
     environment:
       name: $CI_COMMIT_REF_NAME
-    artifacts:
-      paths:
-        - ${TF_ROOT}/tf-${CI_COMMIT_REF_NAME}-plan
 
 run_terraform_apply_for_ecr:
     stage: tf-apply-ecr
@@ -60,7 +57,7 @@ run_terraform_apply_for_ecr:
        - cd ${TF_ROOT}
        - terraform init -backend-config=${CI_COMMIT_REF_NAME}.conf
        - terraform workspace select -or-create $CI_COMMIT_REF_NAME
-       - terraform apply -target  aws_ecr_repository.ecr_repo -input=false ${TF_ROOT}/tf-${CI_COMMIT_REF_NAME}-plan
+       - terraform apply -target  aws_ecr_repository.ecr_repo
        - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password --region $AWS_DEFAULT_REGION `">> build.env
        - echo "ECR_REPOSITORY_URI=`terraform output -json ecr_repository_url | jq -r '.'`" >> build.env
     environment:
@@ -70,8 +67,6 @@ run_terraform_apply_for_ecr:
       - job: run_terraform_plan
         artifacts: true
     artifacts:
-      paths:
-        - ${TF_ROOT}/tf-${CI_COMMIT_REF_NAME}-plan
       reports:
         dotenv: ${TF_ROOT}/build.env
       expire_in: 1 mins
@@ -134,7 +129,7 @@ run_terraform_apply:
        - cd ${TF_ROOT}
        - terraform init -backend-config=${CI_COMMIT_REF_NAME}.conf
        - terraform workspace select -or-create $CI_COMMIT_REF_NAME
-       - terraform apply -input=false ${TF_ROOT}/tf-${CI_COMMIT_REF_NAME}-plan
+       - terraform apply
     environment:
       name: $CI_COMMIT_REF_NAME
     when: manual
