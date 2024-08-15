@@ -46,7 +46,7 @@ run_terraform_plan:
       paths:
         - ${TF_ROOT}/tf-${CI_COMMIT_REF_NAME}-plan
 
-run_terraform_apply_for_ecr_on:
+run_terraform_apply_for_ecr:
     stage: tf-apply-ecr
     before_script:
       - yum install -y yum-utils jq
@@ -67,7 +67,7 @@ run_terraform_apply_for_ecr_on:
       name: $CI_COMMIT_REF_NAME
     when: manual
     needs:
-      - job: run_terraform_plan_on
+      - job: run_terraform_plan
         artifacts: true
     artifacts:
       paths:
@@ -102,7 +102,7 @@ build_docker_image:
     when: on_success
     expire_in: 30 mins
 
-push_docker_image_on:
+push_docker_image:
   stage: docker-push
   environment:
     name: $CI_COMMIT_REF_NAME
