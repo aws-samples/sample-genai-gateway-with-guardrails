@@ -1,5 +1,5 @@
 resource "aws_ecs_cluster" "genaigatewayecs"{
-    name = "IaCgenaigatewayecs"
+    name = "IaCgenaigatewayecs-${var.project_code}-${var.environment}"
     tags = {
     Name       = "${var.project_code}-${var.environment}"
   }
