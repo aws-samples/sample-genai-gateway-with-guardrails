@@ -53,6 +53,11 @@ variable "kinesis_streams" {
   default     = { "stream1" = "all_data_confidential", "stream2" = "metrics" }
 }
 
+variable "acm_certificates" {
+  description = "ACM Certificates for the gateway"
+  type        = map(string)
+  default     = { "us-east-1" = "36103112-2637-464c-a243-db13abddd3dd", "us-west-2" = "c107a066-3cc0-49f0-9df9-411253e3ca0f" }
+}
 
 # variable "kinesis_streams" {
 #   type = map(object({
