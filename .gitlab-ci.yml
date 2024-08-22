@@ -14,19 +14,19 @@ variables:
   DOCKER_TLS_CERTDIR: ""
 
 stages:
-    - dev-tf-plan
-    - dev-tf-apply-ecr
-    - dev-docker-build
-    - dev-docker-push
-    - dev-tf-apply
+    - tf-plan
+    - tf-apply-ecr
+    - docker-build
+    - docker-push
+    - tf-apply
 
 image:
   name: amazon/aws-cli:latest
   entrypoint:
     - '/usr/bin/env'
     - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
-run_terraform_plan_on_dev:
-    stage: dev-tf-plan
+run_terraform_plan:
+    stage: tf-plan
     before_script:
       - yum install -y yum-utils jq
       - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
@@ -37,16 +37,14 @@ run_terraform_plan_on_dev:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
       - cd ${TF_ROOT}
-      - terraform init -backend-config=dev.conf
-      - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
+      - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
+      - terraform workspace select -or-create $CI_COMMIT_REF_NAME
+      - terraform plan -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars
     environment:
-      name: dev
-    artifacts:
-      paths:
-        - ${TF_ROOT}/tf-dev-plan
+      name: $CI_COMMIT_REF_NAME
 
-run_terraform_apply_for_ecr_on_dev:
-    stage: dev-tf-apply-ecr
+run_terraform_apply_for_ecr:
+    stage: tf-apply-ecr
     before_script:
       - yum install -y yum-utils jq
       - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
@@ -57,26 +55,25 @@ run_terraform_apply_for_ecr_on_dev:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
        - cd ${TF_ROOT}
-       - terraform init -backend-config=dev.conf
-       - terraform apply -target  aws_ecr_repository.ecr_repo -input=false ${TF_ROOT}/tf-dev-plan
+       - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
+       - terraform workspace select -or-create $CI_COMMIT_REF_NAME
+       - terraform apply -target  aws_ecr_repository.ecr_repo -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars --auto-approve
        - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password --region $AWS_DEFAULT_REGION `">> build.env
        - echo "ECR_REPOSITORY_URI=`terraform output -json ecr_repository_url | jq -r '.'`" >> build.env
     environment:
-      name: dev
+      name: $CI_COMMIT_REF_NAME
     when: manual
     needs:
-      - job: run_terraform_plan_on_dev
+      - job: run_terraform_plan
         artifacts: true
     artifacts:
-      paths:
-        - ${TF_ROOT}/tf-dev-plan
       reports:
         dotenv: ${TF_ROOT}/build.env
       expire_in: 1 mins
 
 
-build_docker_image_on_dev:
-  stage: dev-docker-build
+build_docker_image:
+  stage: docker-build
   image:
     name: gcr.io/kaniko-project/executor:v1.19.2-debug
     entrypoint: [""]
@@ -88,10 +85,10 @@ build_docker_image_on_dev:
       --tar-path $PROJECT_CODE.tar
       --no-push
   environment:
-    name: dev
+    name: $CI_COMMIT_REF_NAME
   when: manual
   needs:
-    - job: run_terraform_apply_for_ecr_on_dev
+    - job: run_terraform_apply_for_ecr
       artifacts: false
 
   artifacts:
@@ -100,10 +97,10 @@ build_docker_image_on_dev:
     when: on_success
     expire_in: 30 mins
 
-push_docker_image_on_dev:
-  stage: dev-docker-push
+push_docker_image:
+  stage: docker-push
   environment:
-    name: dev
+    name: $CI_COMMIT_REF_NAME
   image:
     name: gcr.io/go-containerregistry/crane:debug
     entrypoint: [""]
@@ -112,14 +109,14 @@ push_docker_image_on_dev:
     - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
     - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI
   needs:
-    - job: run_terraform_apply_for_ecr_on_dev
+    - job: run_terraform_apply_for_ecr
       artifacts: true
-    - job: build_docker_image_on_dev
+    - job: build_docker_image
       artifacts: true
 
 
-run_terraform_apply_on_dev:
-    stage: dev-tf-apply
+run_terraform_apply:
+    stage: tf-apply
     before_script:
       - yum install -y yum-utils jq
       - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
@@ -130,11 +127,12 @@ run_terraform_apply_on_dev:
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
     script:
        - cd ${TF_ROOT}
-       - terraform init -backend-config=dev.conf
-       - terraform apply -input=false ${TF_ROOT}/tf-dev-plan
+       - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
+       - terraform workspace select -or-create $CI_COMMIT_REF_NAME
+       - terraform apply -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars --auto-approve
     environment:
-      name: dev
+      name: $CI_COMMIT_REF_NAME
     when: manual
     needs:
-      - job: run_terraform_plan_on_dev
+      - job: run_terraform_plan
         artifacts: true

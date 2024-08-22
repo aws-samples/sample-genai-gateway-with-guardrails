@@ -53,7 +53,7 @@ data "aws_iam_policy_document" "firehose_role_policy" {
 
 # Create the IAM role for Firehose
 resource "aws_iam_role" "firehose_role" {
-  name               = "firehose-role"
+  name               = "${var.project_code}-${var.environment}-firehose-role"
   assume_role_policy = data.aws_iam_policy_document.assume_role_policy.json
 }
 
