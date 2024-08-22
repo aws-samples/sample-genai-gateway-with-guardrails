@@ -165,12 +165,14 @@ You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to
 * openssl req -new -x509 -nodes -sha256 -days 365 -key gateway-private-key.pem -outform PEM -out gateway-certificate.pem
 * For CN field, enter *.amazonaws.com
 * example below
-If you enter '.', the field will be left blank.
------
-Country Name (2 letter code) [AU]:
-State or Province Name (full name) [Some-State]:
-Locality Name (eg, city) []:
-Organization Name (eg, company) [Internet Widgits Pty Ltd]:
-Organizational Unit Name (eg, section) []:
-Common Name (e.g. server FQDN or YOUR name) []:*.amazonaws.com
-Email Address []:
+* If you enter '.', the field will be left blank.
+* -----
+* Country Name (2 letter code) [AU]:
+* State or Province Name (full name) [Some-State]:
+* Locality Name (eg, city) []:
+* Organization Name (eg, company) [Internet Widgits Pty Ltd]:
+* Organizational Unit Name (eg, section) []:
+* Common Name (e.g. server FQDN or YOUR name) []:*.amazonaws.com
+* Email Address []:
+### 2. Upload the  certificate into AWS Certificate manager.
+*  aws acm import-certificate --certificate fileb://gateway-certificate.pem --private-key fileb://gateway-private-key.pem --region <aws-region>
