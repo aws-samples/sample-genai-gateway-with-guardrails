@@ -36,13 +36,18 @@ resource "aws_ecs_task_definition" "nginx" {
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {
-          "awslogs-group": "ecs/genai-task",
+          "awslogs-group": "ecs/genai-task-${var.project_code}-${var.environment}",
           "awslogs-region": "${data.aws_region.current.id}",
           "awslogs-stream-prefix": "ecs"
         }
       }
     }
   ])
+}
+
+resource "aws_cloudwatch_log_group" "ecs_log_group" {
+  name = "ecs/genai-task-${var.project_code}-${var.environment}"
+  retention_in_days = 30
 }
 
 resource "aws_ecs_service" "genaigatewayservice" {
