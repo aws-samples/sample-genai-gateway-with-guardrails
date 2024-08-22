@@ -166,7 +166,6 @@ You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to
 * For CN field, enter *.amazonaws.com
 * example below
 * If you enter '.', the field will be left blank.
-* -----
 * Country Name (2 letter code) [AU]:
 * State or Province Name (full name) [Some-State]:
 * Locality Name (eg, city) []:
