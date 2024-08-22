@@ -23,7 +23,7 @@ resource "aws_security_group" "alb_sg" {
 
 # Application Load Balancer
 resource "aws_lb" "terrform-genai" {
-  name               = "genai-dateway-${var.environment}-alb"
+  name               = "genai-gateway-${var.environment}-alb"
   internal           = false
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb_sg.id]
