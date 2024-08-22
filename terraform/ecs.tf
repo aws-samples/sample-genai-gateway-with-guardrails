@@ -93,8 +93,8 @@ resource "aws_lb_listener" "https" {
   port              = "443"
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-2016-08"
-  certificate_arn   = "arn:aws:acm:${data.aws_region.current.id}:${data.aws_caller_identity.current.account_id}:certificate/36103112-2637-464c-a243-db13abddd3dd"
-
+  #certificate_arn   = "arn:aws:acm:${data.aws_region.current.id}:${data.aws_caller_identity.current.account_id}:certificate/36103112-2637-464c-a243-db13abddd3dd"
+  certificate_arn = "arn:aws:acm:${data.aws_region.current.id}:${data.aws_caller_identity.current.account_id}:certificate/${var.acm_certificates[data.aws_region.current.id]}"
   default_action {
     type                    = "forward"
     target_group_arn        = aws_lb_target_group.genaiecs.arn
