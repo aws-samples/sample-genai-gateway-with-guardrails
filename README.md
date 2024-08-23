@@ -182,7 +182,7 @@ Assign minimum required permissions to the deployment role, required only for AW
 8. For Bucket name, enter a name for your bucket.
 
 ### Create/update backend Terraform configuration
-Update ./conf/dev.conf with new created bucket.
+Update ./conf/dev.conf with a new created bucket.
 
 For example, bucket="851725374757-terraform-state"
 
@@ -196,7 +196,7 @@ Go to Operate > Environments in your project.
 Select "New environment."
 Name it and hit Save
 
-![architecture](gitlab_environment.png)
+![environment](gitlab_environment.png)
 
 ### Create GitLab variable
 
@@ -213,6 +213,28 @@ Create next variables per each GirLab environment:
 | AWS_PIPELINE_DEPLOY_ROLE | dev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
 
 ### GitLab pipeline flow
+
+![flow](gitlab_pipeline_flow.png)
+
+| Stage name               | Description                              |
+|--------------------------|------------------------------------------|
+| tf-plan           | Run Terraform Plan Plan                  |
+| tf-apply-ecr    | Create Amazon ECR repository             |
+| docker-push      | Push Docker Image to Amazon ECR repository |
+| tf-apply | Run Terraform Apply                      |
+
+GitLab pipeline stages are sequential.
+
+### Run GitLab pipeline
+
+### Manual execution
+
+1. Go to Build > Pipelines.
+2. Specify branch name and hit Run Pipline
+
+### Auto execution
+
+After each GitLab commit or merge, GitLab pipline will be triggering automatically.
 
 ### Serving locally with Docker
 The Gateway container includes following elements:
