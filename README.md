@@ -79,6 +79,132 @@ Details of the API contract are provided below.
 
 We are currently working to complete the CI/CD pipeline for seamless deployment of the GenAI Gateway to AWS using GitLab Pipeline and Terraform. In the meantime, you can deploy the solution locally on your computer via Docker or Uvicorn. 
 
+Here few assumptions:
+
+1. GitLab environment value is equal to GitLab branch name (this is optional, but will use this approach within deployment instruction).
+For example, environment is <b>dev</b>, GitLab branch name is <b>dev</b>.
+
+### Create IAM roles
+
+1. IAM role for GitLab pipeline authentication
+Create IAM Role, with the next Trust Relationships:
+
+```
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "Statement1",
+            "Effect": "Allow",
+            "Principal": {
+                "AWS": "arn:aws:iam::979517299116:role/gitlab-runners-prod"
+            },
+            "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+            ],
+            "Condition": {
+                "StringEquals": {
+                   'aws:PrincipalTag/GitLab:Group': your-group-name 
+                   'aws:PrincipalTag/GitLab:Project': your-project-name 
+                }
+            }
+        }
+    ]
+}
+```
+
+Change GitLab:Group to the URLified name of the GitLab group (including sub-groups) and GitLab:Project to to the URLified name of the GitLab project.
+
+For example, if you GitLab project URL is https://gitlab.aws.dev/genai-artifacts/genai-gateway
+
+when IAM role condition is:
+
+```
+"Condition": {
+                "StringEquals": {
+                    "aws:PrincipalTag/GitLab:Group": "genai-usecases",
+                    "aws:PrincipalTag/GitLab:Project": "chatbot"
+                }
+            }
+```
+
+Always apply at a minimum a aws:PrincipalTag/GitLab:Group condition. Only checking for project name means other projects with the same name in different groups can assume your role.
+
+AWS Credential Vendor uses this token to query the job that's running, the user who triggered it, and their permissions level to the project. Using this metadata, AWS Credential Vendor will then do two sts:AssumeRole calls, once into the jump account 979517299116 (wwps-proserve-tsd-tooling+gitlab_runner_iam), then second using the jump account's credentials to the IAM Role you provide.
+
+There is no permissions assigned to the IAM role.
+
+2. IAM role for Terraform deployment
+
+Create IAM Role, with the next Trust Relationships:
+
+```
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "Statement1",
+            "Effect": "Allow",
+            "Principal": {
+                "AWS": "<b>ROLE_ARN</b>"
+            },
+            "Action": [
+                "sts:AssumeRole",
+                "sts:TagSession"
+            ]
+        }
+    ]
+}
+
+```
+
+Replace ROLE_ARN by Authentication role ARN created during the previous step.
+
+Assign minimum required permissions to the deployment role, required only for AWS resource deployment.
+
+### Create Amazon S3 bucket for Terraform state file
+
+1. Sign in to the AWS Management Console and open the Amazon S3 console at https://console.aws.amazon.com/s3/.
+2. In the navigation bar on the top of the page, choose the name of the currently displayed AWS Region. Next, choose the Region in which you want to create a bucket.
+3. In the left navigation pane, choose Buckets.
+4. Choose Create bucket.
+5. The Create bucket page opens.
+6. Under General configuration, view the AWS Region where your bucket will be created.
+7. Under Bucket type, choose General purpose.
+8. For Bucket name, enter a name for your bucket.
+
+### Create/update backend Terraform configuration
+Update ./conf/dev.conf with new created bucket.
+
+For example, bucket="851725374757-terraform-state"
+
+### Set/update Terraform environment variables
+
+Update ./vars/dev.conf with new created bucket.
+
+### Create GitLab environment
+
+Go to Operate > Environments in your project.
+Select "New environment."
+Name it and hit Save
+
+![architecture](gitlab_environment.png)
+
+### Create GitLab variable
+
+Go to Settings > CI/CD > Variables in your project.
+
+Create next variables per each GirLab environment:
+
+
+| Field    | Environments                      | Protected | Expanded | Description                                     |
+|----------|----------------------------|-----------|-----------|-------------------------------------------------|
+| AWS_ACCOUNT_ID      | dev          | No        | Yes       | IAM role arn for GitLab pipeline authentication |
+| AWS_CREDS_TARGET_ROLE | dev          | Yes       | Yes       | GitLab pipeline authentication role ARN         |
+| AWS_DEFAULT_REGION | dev          | No        | Yes       | AWS default region                              |
+| AWS_PIPELINE_DEPLOY_ROLE | Adev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
+
 ### Serving locally with Docker
 The Gateway container includes following elements:
 1. The python code that is contained in src
@@ -174,3 +300,5 @@ Organization Name (eg, company) [Internet Widgits Pty Ltd]:
 Organizational Unit Name (eg, section) []:
 Common Name (e.g. server FQDN or YOUR name) []:*.amazonaws.com
 Email Address []:
+
+
