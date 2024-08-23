@@ -131,5 +131,5 @@ run_terraform_apply:
     environment:
       name: $CI_COMMIT_REF_NAME
     needs:
-      - job: run_terraform_plan
+      - job: push_docker_image
         artifacts: true
