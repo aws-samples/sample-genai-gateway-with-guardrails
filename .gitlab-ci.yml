@@ -112,7 +112,6 @@ push_docker_image:
     - job: build_docker_image
       artifacts: true
 
-
 run_terraform_apply:
     stage: tf-apply
     before_script:
