@@ -62,7 +62,6 @@ run_terraform_apply_for_ecr:
        - echo "ECR_REPOSITORY_URI=`terraform output -json ecr_repository_url | jq -r '.'`" >> build.env
     environment:
       name: $CI_COMMIT_REF_NAME
-    when: manual
     needs:
       - job: run_terraform_plan
         artifacts: true
@@ -86,7 +85,6 @@ build_docker_image:
       --no-push
   environment:
     name: $CI_COMMIT_REF_NAME
-  when: manual
   needs:
     - job: run_terraform_apply_for_ecr
       artifacts: false
@@ -132,7 +130,6 @@ run_terraform_apply:
        - terraform apply -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars --auto-approve
     environment:
       name: $CI_COMMIT_REF_NAME
-    when: manual
     needs:
       - job: run_terraform_plan
         artifacts: true

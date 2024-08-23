@@ -83,11 +83,14 @@ Here few assumptions:
 
 1. GitLab environment value is equal to GitLab branch name (this is optional, but will use this approach within deployment instruction).
 For example, environment is <b>dev</b>, GitLab branch name is <b>dev</b>.
+2. Deployment instructions includes steps for <b>dev</b> environment. 
 
 ### Create IAM roles
 
 1. IAM role for GitLab pipeline authentication
 Create IAM Role, with the next Trust Relationships:
+
+<b>This step is executing per AWS account.</b>
 
 ```
 {
@@ -139,6 +142,8 @@ There is no permissions assigned to the IAM role.
 
 Create IAM Role, with the next Trust Relationships:
 
+<b>This step is executing per AWS account.</b>
+
 ```
 {
     "Version": "2012-10-17",
@@ -164,6 +169,8 @@ Replace ROLE_ARN by Authentication role ARN created during the previous step.
 Assign minimum required permissions to the deployment role, required only for AWS resource deployment.
 
 ### Create Amazon S3 bucket for Terraform state file
+
+<b>This step is executing per AWS account.</b>
 
 1. Sign in to the AWS Management Console and open the Amazon S3 console at https://console.aws.amazon.com/s3/.
 2. In the navigation bar on the top of the page, choose the name of the currently displayed AWS Region. Next, choose the Region in which you want to create a bucket.
@@ -198,12 +205,14 @@ Go to Settings > CI/CD > Variables in your project.
 Create next variables per each GirLab environment:
 
 
-| Field    | Environments                      | Protected | Expanded | Description                                     |
-|----------|----------------------------|-----------|-----------|-------------------------------------------------|
+| Field    | Environments                     | Protected | Expanded | Description                                     |
+|----------|---------------------------|-----------|-----------|-------------------------------------------------|
 | AWS_ACCOUNT_ID      | dev          | No        | Yes       | IAM role arn for GitLab pipeline authentication |
 | AWS_CREDS_TARGET_ROLE | dev          | Yes       | Yes       | GitLab pipeline authentication role ARN         |
 | AWS_DEFAULT_REGION | dev          | No        | Yes       | AWS default region                              |
-| AWS_PIPELINE_DEPLOY_ROLE | Adev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
+| AWS_PIPELINE_DEPLOY_ROLE | dev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
+
+### GitLab pipeline flow
 
 ### Serving locally with Docker
 The Gateway container includes following elements:
