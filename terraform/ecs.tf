@@ -24,6 +24,22 @@ resource "aws_ecs_task_definition" "nginx" {
           {
               "name": "OPENAI_API_VERSION",
               "value": "notinuse"
+          },
+          {
+              "name": "AWS_REGION",
+              "value": "${data.aws_region.current.id}"
+          },
+          {
+              "name": "GATEWAY_AUDIT_DATA",
+              "value": "${var.project_code}_all_data_confidential_${var.environment}"
+          },
+          {
+              "name": "GATEWAY_METRICS",
+              "value": "${var.project_code}_metrics_${var.environment}"
+          },
+          {
+              "name": "AUTHORIZATION_MAP",
+              "value": "${var.project_code}_access_list_${var.environment}"
           }
       ]
       portMappings = [
