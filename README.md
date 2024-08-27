@@ -236,6 +236,10 @@ GitLab pipeline stages are sequential.
 
 After each GitLab commit or merge, GitLab pipline will be triggering automatically.
 
+
+## Basic Auth Token Generation Step
+Currently token generation is being done through helper scripts and needs to be done once per environment.  
+
 ### Serving locally with Docker
 The Gateway container includes following elements:
 1. The python code that is contained in src
