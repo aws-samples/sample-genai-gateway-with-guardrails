@@ -29,7 +29,7 @@ def fetch_authorized_apps():
     )
     try:
         Glogger.log("Fetching authorized apps from secrets manager")
-        Glogger.log(f"Accessing {secretsConf["genaigateway_access_list"]}, the config settings for secrets are {secretsConf}")
+        Glogger.log(f"Accessing {secretsConf['genaigateway_access_list']}, the config settings for secrets are {secretsConf}")
         get_secret_value_response = client.get_secret_value(SecretId=secretsConf["genaigateway_access_list"])
     except ClientError as e:
         Glogger.log(f"ERROR: {e}")
