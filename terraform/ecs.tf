@@ -70,7 +70,7 @@ resource "aws_ecs_service" "genaigatewayservice" {
   name            = "webapp-service"
   cluster         = aws_ecs_cluster.genaigatewayecs.id
   task_definition = aws_ecs_task_definition.nginx.arn
-  desired_count   = 5
+  desired_count   = 2
   launch_type     = "FARGATE"
 
   network_configuration {

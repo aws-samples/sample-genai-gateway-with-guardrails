@@ -15,7 +15,8 @@ from src.utils.gatewaylogger import Glogger
 
 
 app = FastAPI()
-GatewayConfig.load_config()
+gateway_conf = GatewayConfig.load_config()
+Glogger.log("Gateway Configurations are loaded successfully --> {gateway_conf}")
 orchestrator = GenAIOrchestrator()
 
 

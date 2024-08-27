@@ -9,6 +9,8 @@ import os
 route ="process"#"streamprocess" #"embed" # 
 #url = f"https://localhost:9000/{route}"
 url = f"https://0.0.0.0:9000/{route}"
+#url=f"https://genai-gateway-dev-alb-561535603.us-east-1.elb.amazonaws.com/{route}" #dev
+#url=f"https://genai-gateway-qa-alb-1556957870.us-west-2.elb.amazonaws.com/{route}" #qa
 appid = "admin"
 apitoken = os.environ.get("GATEWAY_TOKEN")
 
