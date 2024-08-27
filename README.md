@@ -259,6 +259,10 @@ When the task exists, the Gateway application will stopped.
 #### Step 1: Export `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as environment variables
 - ```export AWS_ACCESS_KEY_ID="<value for your IAM user>"```
 - ```export AWS_SECRET_ACCESS_KEY="<value for your IAM user>"```
+- ```export AUTHORIZATION_MAP="<access list created using helper or any other method>"```
+- ```export GATEWAY_AUDIT_DATA="<kinesis stream which is meant to have all fields including request response>"```
+- ```export GATEWAY_METRICS="<kinesis stream which is mean to have only the metrics>"```
+- ```export AWS_REGION="<AWS region for the ECS cluster>"```
 
 #### Step 2: Generate access tokens for GenAI Gateway
 Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. For local testing purposes, you can run `helper_scripts/generete_access_token.py` in your terminal. This will create a secret named `genaigateway_access_list_dev`in AWS secrets Manager in your AWS account and populate it with API tokens (for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
