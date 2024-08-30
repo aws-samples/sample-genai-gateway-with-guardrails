@@ -277,7 +277,7 @@ class TokensCalculator:
         self,
         raw_img_data,
         mode: Literal["low", "high", "auto"] = "auto",
-        base_tokens: int = 70,  # openai default - https://openai.com/pricing
+        base_tokens: int = 85,  # openai default - https://openai.com/pricing
     ):
         if mode == "low":
             return base_tokens
@@ -286,9 +286,9 @@ class TokensCalculator:
             if width>2048 or height>2048:
                 aspect_ratio = width/height
                 if aspect_ratio>1:
-                    width, height = 2048, int(2048/aspect_ratio)
+                    width, height = 2048, math.ceil(2048/aspect_ratio)
                 else:
-                    width, height = int(2048*aspect_ratio), 2048
+                    width, height = math.ceil(2048*aspect_ratio), 2048
 
             if width>=height and height>768:
                 width, height = math.ceil((768/height)*width), 768
