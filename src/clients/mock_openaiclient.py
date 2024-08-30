@@ -16,8 +16,9 @@ from src.controllers.gatewayconfig import GatewayConfig
 from src.utils.gatewaylogger import Glogger
 
 creds = GatewayConfig.get("OpenAICreds").get("secret")
-openai_tier = GatewayConfig.get("OpenAICreds").get("tier")
-openai_region = GatewayConfig.get("OpenAICreds").get("region")
+azure_tier = GatewayConfig.get("OpenAICreds").get("tier")
+azure_region = GatewayConfig.get("OpenAICreds").get("region")
+apiversion = GatewayConfig.get("OpenAICreds").get("apiversion")
 max_retries = GatewayConfig.get("OpenAICreds").get("client").get("max_retries")
 verify = os.environ.get('SSL_CERT_FILE')
 http_client = httpx.AsyncClient(verify=verify)
@@ -27,7 +28,7 @@ class MockOpenAIClient:
         self.client = AsyncAzureOpenAI(
             azure_endpoint=creds.get("ApiBase"),
             api_key=creds.get("ApiKey"),
-            api_version=creds.get("ApiVersion"),
+            api_version=apiversion,
             http_client=http_client,
             max_retries=max_retries)
         
@@ -42,7 +43,7 @@ class MockOpenAIClient:
         functions = request_body.get("functions", None)
         
         base_model = request_body.get("model")
-        full_model = f"{base_model}-{openai_tier}-{openai_region}"
+        full_model = f"{base_model}-{azure_tier}-{azure_region}"
         
         try:
             Glogger.log(f"LAYER: CLIENTS: Invoking MOCK OpenAI model: {full_model} for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
@@ -92,7 +93,7 @@ class MockOpenAIClient:
         Glogger.log(f"LAYER: CLIENTS: Invoking MOCK OpenAI embeddings model for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         input_texts = request_body.get("input")
         base_model = request_body.get("model") 
-        full_model = f"{base_model}-{openai_tier}-{openai_region}"
+        full_model = f"{base_model}-{azure_tier}-{azure_region}"
         user = request_body.get("user")
         encoding_format = request_body.get("encoding_format", "float")
         dimensions = request_body.get("dimensions", 1536)    
