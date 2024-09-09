@@ -1,7 +1,7 @@
 # GenAI Gateway
 GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. The architecture diagram is depicted below:
 
-![architecture](genai-gateway-architecture.drawio.png)
+![architecture](diagrams/genai-gateway-architecture.png)
 
 The GenAI Gateway leverages: 
 - Nginx to provide maximum performance and stability of the application by load balancing requests within each container
@@ -9,15 +9,15 @@ The GenAI Gateway leverages:
 - Uvicorn to provide lightweight and asynchronous request handling. Although Gunicorn is a synchronous, is supports using Async worker types like Uvicorn with which Async communication can be established. This is needed for applications with longer wait times. In case of fetching responses from LLMs we should anticipate higher wait times.
 - FASTAPI to serve the actual requests at the application layer
 - AWS ECS Fargate to host the containerized application on AWS, and AWS Auto Scaling to scale up or down the tasks/containers automatically
+- Amazon ECR for storing Docker image of the GenAI Gateway application
 - AWS ALB for load balanccing of requests across ECS containers
 - AWS Secrets Manager for storing GenAI Gateway's API access tokens, as well as external LLM's access tokens (e.g., Azure OpenAI)
 - AWS CloudWatch for logging and alerting (e.g., when 500 errors happen)
 - AWS SNS for notification to distribution list (e.g., when 500 errors happen)
-- Amazon S3 for persisting requests and responses at the transaction level, for compliance
-- Amazon DynamoDB for storing transaction metadata including token counts for chargeback and analytics
-- Amazon SQS and Lambda for making persistence to S3 and DynamoDB asynchronously 
+- Amazon Kinesis for streaming request and response data and metadata to S3 (for compliance and analytics/charge back)
+- Amazon S3 for persisting requests and responses at the transaction level (for compliance), in addition to transaction metadata/metrics (e.g., token counts) for analytics and charge back
+- AWS Glue crawler and Amazon Athena for exposing SQL table of transaction metadata for analytics and charge back
 - Amazon Bedrock LLMs
-- Amazon ECR for storing Docker images
 - Terraform for resource provisioning
 - GitLab Pipeline for CI/CD
 
@@ -77,20 +77,36 @@ Details of the API contract are provided below.
 
 ## Deployment Guide
 
-We are currently working to complete the CI/CD pipeline for seamless deployment of the GenAI Gateway to AWS using GitLab Pipeline and Terraform. In the meantime, you can deploy the solution locally on your computer via Docker or Uvicorn. 
+### Deploying via GitLab Pipeline
 
-Here few assumptions:
+#### Assumptions:
 
-1. GitLab environment value is equal to GitLab branch name (this is optional, but will use this approach within deployment instruction).
-For example, environment is <b>dev</b>, GitLab branch name is <b>dev</b>.
-2. Deployment instructions includes steps for <b>dev</b> environment. 
+1. GitLab environment value is equal to the GitLab branch name (this can be changed based on customer preferences, but we will use this approach in our deployment instructions). For example, for deploying to the <b>dev</b> environment, GitLab <b>dev</b> branch is used.
+2. Deployment instructions in the readme includes steps for <b>dev</b> environment. Similar setps can be used for higher environments.
 
-### Create IAM roles
+#### Step 1: Generate self signed certificate for ALB HTTPS listener
+Generate self signed certificate for ALB HTTPS listener by executing the following 2 commands:
+- ```openssl genrsa 2048 > gateway-private-key.pem```
+- ```openssl req -new -x509 -nodes -sha256 -days 365 -key gateway-private-key.pem -outform PEM -out gateway-certificate.pem```
 
-1. IAM role for GitLab pipeline authentication
-Create IAM Role, with the next Trust Relationships:
+When prompted, ensure you provide the necessary details:
+- Country Name (2 letter code): US
+- State or Province Name (full name): E.g., California
+- Locality Name (e.g., city): Los Angeles
+- Organization Name (e.g., company): e.g., Internet Widgits Pty Ltd
+- Organizational Unit Name (e.g., section): Human Resources
+- Common Name (e.g., server FQDN or YOUR name): *.amazonaws.com
+- Email Address: alias@amazon.com
 
-<b>This step is executing per AWS account.</b>
+#### Step 2: Import SSL certificate into AWS Certificate Manager
+Once created, the certificate and private key should be imported into AWS Certificate Manager by running:
+- ```aws acm import-certificate --certificate fileb://gateway-certificate.pem --private-key fileb://gateway-private-key.pem --region```
+
+Next, insert the generated certificate ID in the "acm_certificates" variable in `terraform/variables.tf` file. 
+
+#### Step 3: Create IAM role for GitLab Pipeline authentication
+
+This step is only suitable for AWS employees deploying to their Isengard accounts. In customer engagements, this step needs to be replaced with customer's process for GitLab Pipeline authentication in order to use customer's GitLab runner. For each AWS account where you want to deploy the GenAI Gateway, create an IAM Role with the following Trust Relationships:
 
 ```
 {
@@ -108,8 +124,8 @@ Create IAM Role, with the next Trust Relationships:
             ],
             "Condition": {
                 "StringEquals": {
-                   'aws:PrincipalTag/GitLab:Group': your-group-name 
-                   'aws:PrincipalTag/GitLab:Project': your-project-name 
+                   'aws:PrincipalTag/GitLab:Group': <your-gitlab-group-name>
+                   'aws:PrincipalTag/GitLab:Project': <your-gitlab-project-name> 
                 }
             }
         }
@@ -117,32 +133,26 @@ Create IAM Role, with the next Trust Relationships:
 }
 ```
 
-Change GitLab:Group to the URLified name of the GitLab group (including sub-groups) and GitLab:Project to to the URLified name of the GitLab project.
-
-For example, if you GitLab project URL is https://gitlab.aws.dev/genai-artifacts/genai-gateway
-
-when IAM role condition is:
+Change <your-gitlab-group-name> to the name of your GitLab Group and <your-gitlab-project-name> to the name of your GitLab project. For example, if your GitLab project URL is https://gitlab.aws.dev/genai-artifacts/genai-gateway, then your IAM role condition should be:
 
 ```
 "Condition": {
                 "StringEquals": {
-                    "aws:PrincipalTag/GitLab:Group": "genai-usecases",
-                    "aws:PrincipalTag/GitLab:Project": "chatbot"
+                    "aws:PrincipalTag/GitLab:Group": "genai-artifacts",
+                    "aws:PrincipalTag/GitLab:Project": "genai-gateway"
                 }
             }
 ```
 
-Always apply at a minimum a aws:PrincipalTag/GitLab:Group condition. Only checking for project name means other projects with the same name in different groups can assume your role.
+Make sure you specify both aws:PrincipalTag/GitLab:Group and aws:PrincipalTag/GitLab:Project conditions. If you only specify project name, other projects with the same name in other GitLab groups will be able to assume your role.
 
-AWS Credential Vendor uses this token to query the job that's running, the user who triggered it, and their permissions level to the project. Using this metadata, AWS Credential Vendor will then do two sts:AssumeRole calls, once into the jump account 979517299116 (wwps-proserve-tsd-tooling+gitlab_runner_iam), then second using the jump account's credentials to the IAM Role you provide.
+AWS Credential Vendor uses this token to query the GitLab job that is running, the user who triggered it, and their permissions level to the project. Using this metadata, AWS Credential Vendor will then perform two sts:AssumeRole calls: One into the account 979517299116 (wwps-proserve-tsd-tooling+gitlab_runner_iam), an another using the 979517299116 account's credentials into the IAM Role you provide.
 
 There is no permissions assigned to the IAM role.
 
-2. IAM role for Terraform deployment
+#### Step 4: Create IAM role for Terraform deployment
 
-Create IAM Role, with the next Trust Relationships:
-
-<b>This step is executing per AWS account.</b>
+For each AWS account where you want to deploy the GenAI Gateway, create an IAM Role with the following Trust Relationships:
 
 ```
 {
@@ -164,13 +174,11 @@ Create IAM Role, with the next Trust Relationships:
 
 ```
 
-Replace ROLE_ARN by Authentication role ARN created during the previous step.
+Replace ROLE_ARN with the GitLab Pipeline authentication role ARN you created in the previous step. Assign minimum required permissions to the deployment role, required only for AWS resource deployment.
 
-Assign minimum required permissions to the deployment role, required only for AWS resource deployment.
+#### Step 5: Create Amazon S3 bucket for Terraform state file
 
-### Create Amazon S3 bucket for Terraform state file
-
-<b>This step is executing per AWS account.</b>
+For each AWS account where you want to deploy the GenAI Gateway, complete the following steps:
 
 1. Sign in to the AWS Management Console and open the Amazon S3 console at https://console.aws.amazon.com/s3/.
 2. In the navigation bar on the top of the page, choose the name of the currently displayed AWS Region. Next, choose the Region in which you want to create a bucket.
@@ -181,28 +189,28 @@ Assign minimum required permissions to the deployment role, required only for AW
 7. Under Bucket type, choose General purpose.
 8. For Bucket name, enter a name for your bucket.
 
-### Create/update backend Terraform configuration
-Update ./conf/dev.conf with a new created bucket.
+#### Step 6: Create/update backend Terraform configuration
+Update ./conf/dev.conf with the newly created S3 bucket.
 
 For example, bucket="851725374757-terraform-state"
 
-### Set/update Terraform environment variables
+#### Step 7: Set/update Terraform environment variables
 
-Update ./vars/dev.conf with new created bucket.
+Update ./vars/dev.conf with the newly created S3 bucket.
 
-### Create GitLab environment
+#### Step 8: Create GitLab environment
 
-Go to Operate > Environments in your project.
-Select "New environment."
-Name it and hit Save
+1. Go to Operate > Environments in your project.
+2. Select "New environment."
+3. Name it and hit Save
 
-![environment](gitlab_environment.png)
+![environment](diagrams/gitlab_environment.png)
 
-### Create GitLab variable
+#### Step 9: Create GitLab variable
 
-Go to Settings > CI/CD > Variables in your project.
+1. Go to Settings > CI/CD > Variables in your GitLab project.
 
-Create next variables per each GirLab environment:
+2. Create the following variables for each GitLab environment:
 
 
 | Field    | Environments                     | Protected | Expanded | Description                                     |
@@ -212,67 +220,72 @@ Create next variables per each GirLab environment:
 | AWS_DEFAULT_REGION | dev          | No        | Yes       | AWS default region                              |
 | AWS_PIPELINE_DEPLOY_ROLE | dev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
 
-### GitLab pipeline flow
+#### Step 10: Run GitLab pipeline
 
-![flow](gitlab_pipeline_flow.png)
-
-| Stage name               | Description                              |
-|--------------------------|------------------------------------------|
-| tf-plan           | Run Terraform Plan Plan                  |
-| tf-apply-ecr    | Create Amazon ECR repository             |
-| docker-push      | Push Docker Image to Amazon ECR repository |
-| tf-apply | Run Terraform Apply                      |
-
-GitLab pipeline stages are sequential.
-
-### Run GitLab pipeline
-
-### Manual execution
+##### Manual execution
 
 1. Go to Build > Pipelines.
 2. Specify branch name and hit Run Pipline
 
-### Auto execution
+##### Automatic execution
 
-After each GitLab commit or merge, GitLab pipline will be triggering automatically.
+After each GitLab commit or merge into the target branch (e.g., dev), GitLab pipline for the corresponding environment (e.g., dev) will be triggered automatically.
+
+The GitLab pipeline flow can be seen in the following image with stage descriptions in the subsequent table:
+
+![flow](diagrams/gitlab_pipeline_flow.png)
+
+| Stage name               | Description                              |
+|--------------------------|------------------------------------------|
+| tf-plan           | Run Terraform Plan                  |
+| tf-apply-ecr    | Create Amazon ECR repository             |
+| docker-build      | Build Docker Image  |
+| docker-push      | Push Docker Image to Amazon ECR repository |
+| tf-apply | Run Terraform Apply to provision resources                |
+
+GitLab pipeline stages are sequential.
+
+After the pipleine has successfully run, go to EC2/Load Balancing console and copy the DNS name of the `genai-gateway-<env>-alb`load balancer. This is the URL that consumers can use to make HTTPS calls to the GenAI Gateway. 
 
 
-## Basic Auth Token Generation Step
-Currently token generation is being done through helper scripts and needs to be done once per environment.  
+#### Step 11: Auth Token Generation for Consumers
+Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. As the admin, you can run `helper_scripts/generete_access_token.py` in your terminal to create/update the secret in AWS Secrets Manager and populate it with API tokens for each consuming application/user (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when consumers want to call the GenAI Gateway, they need to provide the token in their HTTPS request header. Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples. 
 
 ### Serving locally with Docker
+As a developer, you may want to customize the GenAI Gateway app (core functionality within the FastAPI app) and test it locally before deploying the end-to-end solution on AWS. This section, and the next, provide a step by step guide for local deployment. 
+
 The Gateway container includes following elements:
 1. The python code that is contained in src
 2. dockerfile: This builds the container with required dependencies
 3. docker-entrypoint.sh: This invokes the processes to start the gateway container. This script is executed inside a Docker container that hosts an NGINX web server and the GenAI Gateway Python application. 
-The script generates SSL certificates for secure communication, sets up authentication (using .htpasswd file), and runs the Gateway application.
-When the task exists, the Gateway application will stopped.
+The script generates SSL certificates for secure communication, sets up authentication (using .htpasswd file), and runs the Gateway application. When the task exists, the Gateway application will be stopped.
 4. nginx.conf: This NGINX configuration file sets up a web server that listens on port 8443 for HTTPS connections, load balances requests across two backend servers, and handles various URL paths and proxying behavior.
 5. serve.py: Python script sets up an NGINX web server and two Gunicorn workers to serve ASGI applications. It handles process management, signal handling, and logging configuration for the NGINX and Gunicorn processes.
-6. asgi.py: 
+6. asgi.py: This creates to instances of the fastAPI app per process for improved performance. 
+
 #### Step 0: Pre-requisites
 - Docker CLI
 - AWS IAM user with full Bedrock (OpenAI API access is not currently permitted in Amazon environment) and Secrets Manager permissions (to generate access tokens for the gateway, and validating API requests)
 - set the path to allow searching in present and parent directories
 ```export PYTHONPATH=$PYTHONPATH:./:../../:../```
 
-#### Step 1: Export `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` as environment variables
-- ```export AWS_ACCESS_KEY_ID="<value for your IAM user>"```
-- ```export AWS_SECRET_ACCESS_KEY="<value for your IAM user>"```
-- ```export AUTHORIZATION_MAP="<access list created using helper or any other method>"```
-- ```export GATEWAY_AUDIT_DATA="<kinesis stream which is meant to have all fields including request response>"```
-- ```export GATEWAY_METRICS="<kinesis stream which is mean to have only the metrics>"```
-- ```export AWS_REGION="<AWS region for the ECS cluster>"```
+#### Step 1: Set the following environment variables in Dockerfile
+- ```ENV AWS_ACCESS_KEY_ID="<value for your IAM user>"```
+- ```ENV AWS_SECRET_ACCESS_KEY="<value for your IAM user>"```
+- ```ENV AUTHORIZATION_MAP="<Secret Manager secret name for access list created using helper script or any other method>"```
+- ```ENV GATEWAY_AUDIT_DATA="<kinesis stream which is meant to have all fields including request response>"```
+- ```ENV GATEWAY_METRICS="<kinesis stream which is meant to have only the metrics>"```
+- ```ENV AWS_REGION="<AWS region>"```
 
 #### Step 2: Generate access tokens for GenAI Gateway
-Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. For local testing purposes, you can run `helper_scripts/generete_access_token.py` in your terminal. This will create a secret named `genaigateway_access_list_dev`in AWS secrets Manager in your AWS account and populate it with API tokens (for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
+Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. You can run `helper_scripts/generete_access_token.py` in your terminal. This will create a secret in AWS secrets Manager in your AWS account and populate it with API tokens (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
 
 ```export GATEWAY_TOKEN="<token mapped to the appid in secrets manager>"```
 
 #### Step 3: Build Docker image
 
 Next steps is building docker container locally (use progress=plain to get detailed trace and consider dropping "--no-cache" option for faster docker builds if there is no change to docker files):
-```docker build --build-arg aws_access_key_id=${AWS_ACCESS_KEY_ID} --build-arg aws_secret_access_key=${AWS_SECRET_ACCESS_KEY} --no-cache --pull --rm -f "dockerfile" -t genaigateway:latest "." --progress=plain```
+```docker build --no-cache --pull --rm -f "dockerfile" -t genaigateway:latest "." --progress=plain```
 
 #### Step 4: Start the Docker container
 ```docker run -it -p 9000:8443 genaigateway:latest```
@@ -316,27 +329,14 @@ You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
 ## NEXT STEPS
-* Include OpenAI access keys once permission is obtained
 * Add API route for automated token generation
+* Add option to use LiteLLM (standard openai-based input/output format)
+* Add rate limiting functionality 
 * Add central guardrail for Bedrock and external LLMs
 * Enabling Amazon CloudWatch error logging on Firehose
 * Setup Event based crawling on incoming data for Glue crawlers to avoid recrawling all the data everytime the crawler runs
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
 
-## Pre-requisites
-### 1. Generate self signed certificate for ALB HTTPS listener
-* Execute the below 2 commands
-* openssl genrsa 2048 > gateway-private-key.pem
-* openssl req -new -x509 -nodes -sha256 -days 365 -key gateway-private-key.pem -outform PEM -out gateway-certificate.pem
-* For CN field, enter *.amazonaws.com
-* example below
-* If you enter '.', the field will be left blank.
-* Country Name (2 letter code) [AU]:
-* State or Province Name (full name) [Some-State]:
-* Locality Name (eg, city) []:
-* Organization Name (eg, company) [Internet Widgits Pty Ltd]:
-* Organizational Unit Name (eg, section) []:
-* Common Name (e.g. server FQDN or YOUR name) []:*.amazonaws.com
-* Email Address []:
-### 2. Upload the  certificate into AWS Certificate manager.
-*  aws acm import-certificate --certificate fileb://gateway-certificate.pem --private-key fileb://gateway-private-key.pem --region <aws-region>
+
+
+
