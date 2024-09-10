@@ -6,13 +6,6 @@ RUN apk update
 RUN apk add gcc python3-dev musl-dev linux-headers libffi-dev libc-dev g++ openblas-dev
 RUN apk add py-pip
 
-ARG aws_access_key_id
-ARG aws_secret_access_key 
-
-ENV AUTHORIZATION_MAP="genaigateway_access_list_dev"
-ENV AWS_ACCESS_KEY_ID=$aws_access_key_id
-ENV AWS_SECRET_ACCESS_KEY=$aws_secret_access_key
-
 WORKDIR /opt/app
 COPY requirements.txt .
 RUN python3 -m venv .venv

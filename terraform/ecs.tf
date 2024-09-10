@@ -18,12 +18,28 @@ resource "aws_ecs_task_definition" "nginx" {
   container_definitions = jsonencode([
     {
       name      = "${var.project_code}-${var.environment}-genai"
-      image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.aws_region.current.id}.amazonaws.com/genai-gateway-repo-dev:latest"
+      image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.aws_region.current.id}.amazonaws.com/${var.project_code}-repo-${var.environment}:latest"
       essential = true
       environment = [
           {
               "name": "OPENAI_API_VERSION",
               "value": "notinuse"
+          },
+          {
+              "name": "AWS_REGION",
+              "value": "${data.aws_region.current.id}"
+          },
+          {
+              "name": "GATEWAY_AUDIT_DATA",
+              "value": "${var.project_code}_all_data_confidential_${var.environment}"
+          },
+          {
+              "name": "GATEWAY_METRICS",
+              "value": "${var.project_code}_metrics_${var.environment}"
+          },
+          {
+              "name": "AUTHORIZATION_MAP",
+              "value": "${var.project_code}_access_list_${var.environment}"
           }
       ]
       portMappings = [
@@ -36,7 +52,7 @@ resource "aws_ecs_task_definition" "nginx" {
       "logConfiguration": {
         "logDriver": "awslogs",
         "options": {
-          "awslogs-group": "ecs/genai-task",
+          "awslogs-group": "ecs/genai-task-${var.project_code}-${var.environment}",
           "awslogs-region": "${data.aws_region.current.id}",
           "awslogs-stream-prefix": "ecs"
         }
@@ -45,11 +61,16 @@ resource "aws_ecs_task_definition" "nginx" {
   ])
 }
 
+resource "aws_cloudwatch_log_group" "ecs_log_group" {
+  name = "ecs/genai-task-${var.project_code}-${var.environment}"
+  retention_in_days = 30
+}
+
 resource "aws_ecs_service" "genaigatewayservice" {
   name            = "webapp-service"
   cluster         = aws_ecs_cluster.genaigatewayecs.id
   task_definition = aws_ecs_task_definition.nginx.arn
-  desired_count   = 5
+  desired_count   = 2
   launch_type     = "FARGATE"
 
   network_configuration {
