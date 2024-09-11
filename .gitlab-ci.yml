@@ -105,7 +105,7 @@ push_docker_image:
   script:
     - echo $ECR_REGISTRY_PASSWORD
     - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
-    - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI
+    - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI:$CI_COMMIT_SHORT_SHA
   needs:
     - job: run_terraform_apply_for_ecr
       artifacts: true
