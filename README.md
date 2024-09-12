@@ -336,6 +336,7 @@ You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to
 * Enabling Amazon CloudWatch error logging on Firehose
 * Setup Event based crawling on incoming data for Glue crawlers to avoid recrawling all the data everytime the crawler runs
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
+* Currently terraform/crawlers.tf has a bracket permission for glue_role_policy. This needs to be narrowed.
 
 
 

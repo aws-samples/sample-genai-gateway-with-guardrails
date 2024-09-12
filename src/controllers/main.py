@@ -30,7 +30,6 @@ async def validate_headers(appid: str = Header(), apitoken: str=Header()):
 @app.exception_handler(PermissionError)
 async def permission_error_handler(request, exc):
     Glogger.log(f"Permission Error: {exc}. Worker ID [{os.getpid()}]")
-    print(f"Permission Error: {exc}. Worker ID [{os.getpid()}]")
     return JSONResponse(
         status_code=401,
         content={"message": str(exc)},
