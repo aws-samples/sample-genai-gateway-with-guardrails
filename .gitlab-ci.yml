@@ -35,7 +35,6 @@ run_terraform_plan:
       - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
       - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
-      - export TF_VAR_image_id=$CI_COMMIT_SHORT_SHA
     script:
       - cd ${TF_ROOT}
       - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
@@ -54,6 +53,7 @@ run_terraform_apply_for_ecr:
       - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
       - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
       - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
+      - export TF_VAR_image_id=$CI_COMMIT_SHORT_SHA
     script:
        - cd ${TF_ROOT}
        - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
