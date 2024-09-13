@@ -329,6 +329,14 @@ To start uvicorn in debug mode, add reload and reload-dir options as below
 You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to your local GenAI Gateway at
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
+
+## ANALYTICS
+
+Upon running the crawlers which are created through terraform, every environment will have 2 athena tables. One with all the confidential data like requests and responses and another with just the metrics. Role based authorization of this data is beyond the scope of this offerring. If required LakeFormation with LF tags is what is recommended. 
+Below are some examples of queries that are possible with the data persisted in S3 through Kinesis firehose:
+ 
+
+
 ## NEXT STEPS
 * Add API route for automated token generation
 * Add option to use LiteLLM (standard openai-based input/output format)
