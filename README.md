@@ -251,8 +251,9 @@ After the pipleine has successfully run, go to EC2/Load Balancing console and co
 #### Step 11: Auth Token Generation for Consumers
 Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. As the admin, you can run `helper_scripts/generete_access_token.py` in your terminal to create/update the secret in AWS Secrets Manager and populate it with API tokens for each consuming application/user (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when consumers want to call the GenAI Gateway, they need to provide the token in their HTTPS request header. Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples. 
 
-### Serving locally with Docker
-As a developer, you may want to customize the GenAI Gateway app (core functionality within the FastAPI app) and test it locally before deploying the end-to-end solution on AWS. This section, and the next, provide a step by step guide for local deployment. 
+## LOCAL SETUP
+
+As a developer, you may want to customize the GenAI Gateway app (core functionality within the FastAPI app) and test it locally before deploying the end-to-end solution on AWS. This section, and the next, provide a step by step guide for local deployment. Note, you have 2 options to test the application. Using Docker is closer to what would be the set up in ECS, however, it adds in additional layers of Docker and Gunicorn. If you need a quick way to test Gateway code changes, you can head to option using Uvicorn where you will directly launch the FASTAPI application without requiring Docker. 
 
 The Gateway container includes following elements:
 1. The python code that is contained in src
@@ -282,15 +283,15 @@ Access to GenAI Gateway is managed through API tokens that are stored in AWS Sec
 
 ```export GATEWAY_TOKEN="<token mapped to the appid in secrets manager>"```
 
-#### Step 3: Build Docker image
+#### Step 3a: Option - Using Docker image
 
 Next steps is building docker container locally (use progress=plain to get detailed trace and consider dropping "--no-cache" option for faster docker builds if there is no change to docker files):
 ```docker build --no-cache --pull --rm -f "dockerfile" -t genaigateway:latest "." --progress=plain```
 
-#### Step 4: Start the Docker container
+#### Step 4a: Start the Docker container
 ```docker run -it -p 9000:8443 genaigateway:latest```
 
-#### Step 5: Call the gateway
+#### Step 5a: Call the gateway
 You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to your local GenAI Gateway at
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
@@ -303,10 +304,10 @@ and for aggressive cleanup, use:
 
 ```docker system prune -a```
 
-### Serving locally with Uvicorn
+### Step 3b: - Option - Serving locally with Uvicorn
 For quick application testing, one can bypass NGInx, Docker and Gunicorn; and directly start the Gateway using Uvicorn server process. You need to complete steps 0, 1 and 2 from above, and run `pip install -r requirements.txt` in your terminal before proceeding to next steps. 
 
-#### Step 3: Generate self-signed SSL certificate
+#### Step 4b: Generate self-signed SSL certificate
 
 To start uvicorn server with ssl enabled, we need to generate self-signed SSL certificate. To do so, follow the below steps:
 
@@ -315,7 +316,7 @@ To start uvicorn server with ssl enabled, we need to generate self-signed SSL ce
 
 The above command will generate a cert.pem and a key.pem in ssl folder created earlier
 
-#### Step 4: Start uvicorn server 
+#### Step 5b: Start uvicorn server 
 
 Run the following command from the root directory of genai-gateway repository (i.e., run `cd ..` if you have just completed step 3 above):
 ```uvicorn src.controllers.main:app --host 0.0.0.0 --port 9000  --ssl-certfile=ssl/cert.pem --ssl-keyfile=ssl/key.pem  --log-level=debug```
@@ -324,7 +325,7 @@ To start uvicorn in debug mode, add reload and reload-dir options as below
 
 ```uvicorn src.controllers.main:app --host 0.0.0.0 --port 9000  --ssl-certfile=ssl/cert.pem --ssl-keyfile=ssl/key.pem  --reload --reload-dir=src```
 
-#### Step 5: Call the gateway
+#### Step 6b: Call the gateway
 You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to your local GenAI Gateway at
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
