@@ -334,7 +334,10 @@ You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to
 
 Upon running the crawlers which are created through terraform, every environment will have 2 athena tables. One with all the confidential data like requests and responses and another with just the metrics. Role based authorization of this data is beyond the scope of this offerring. If required LakeFormation with LF tags is what is recommended. 
 Below are some examples of queries that are possible with the data persisted in S3 through Kinesis firehose:
- 
+![MsckRepair]- Run this if crawler is not scheduled - MSCKRepairMetricsTable.png
+![Cost calculations] CostAthena.png
+![Browse persisted data] MonthlyTransactions.png
+
 
 
 ## NEXT STEPS
