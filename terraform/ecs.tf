@@ -43,6 +43,12 @@ resource "aws_ecs_task_definition" "nginx" {
               "value": "${var.project_code}_access_list_${var.environment}"
           }
       ]
+      secrets = [
+          {
+              "name": "OPENAI_API_KEY",
+              "valueFrom": "${data.aws_secretsmanager_secret.openai_api_key.arn}"
+          }
+      ]
       portMappings = [
         {
           containerPort = 8443
