@@ -45,8 +45,8 @@ resource "aws_ecs_task_definition" "nginx" {
       ]
       secrets = [
           {
-              "name": "OPENAI_API_KEY",
-              "valueFrom": "${data.aws_secretsmanager_secret.openai_api_key.arn}"
+              "name": "OPENAI_SECRET",
+              "valueFrom": "${data.aws_secretsmanager_secret.openai_secret.arn}"
           }
       ]
       portMappings = [
