@@ -4,6 +4,8 @@ from uuid import UUID
 from src.controllers.gatewayconfig import GatewayConfig
 from pydantic import BaseModel, validator
 
+apiformat = GatewayConfig.get("apiformat")
+
 # Include all essential qualifiers for a request as per business needs. This class defines the structure of the incoming requests to the Gateway
 class Payload(BaseModel):
     requestid: str
@@ -39,11 +41,12 @@ class Payload(BaseModel):
         return value
     
     @validator('requestbody')
-    def appid_validator(cls, value: dict, values) -> str:
-        if values.get('provider') == 'openai': # or values.get('provider') == 'anthropic': - Need to explore if we want to validate payload similar to openai since anthropic now has messages api in use
+    def requestbody_validator(cls, value: dict, values) -> str:
+        if apiformat=="openai":
+        # if values.get('provider') == 'openai': # or values.get('provider') == 'anthropic': - Need to explore if we want to validate payload similar to openai since anthropic now has messages api in use
             if "messages" not in value.keys() and ("input" not in value.keys()):
                 raise ValueError(f"Missing messages in requestbody, received {value}")
-        if values.get('provider') == 'amazon-bedrock':
+        elif values.get('provider') == 'amazon-bedrock':
             if "body" not in value.keys():
                 raise ValueError(f"Missing body in requestbody, received {value}")
         if "model" not in value.keys():
