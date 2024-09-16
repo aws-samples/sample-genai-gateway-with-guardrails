@@ -31,8 +31,8 @@ class LiteLLMGenerator:
         response_list = []
         async for item in output:
             item_dict = item.model_dump()
-            print(item)
-            print("\n---------------------------------------------------------")
+            # print(item)
+            # print("\n---------------------------------------------------------")
             response_list.append(item_dict)
             response_chunk = meta_dict.copy()
             response_chunk["responsebody"]=item_dict

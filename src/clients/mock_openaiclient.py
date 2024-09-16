@@ -15,7 +15,7 @@ from openai.types.create_embedding_response import CreateEmbeddingResponse, Usag
 from src.controllers.gatewayconfig import GatewayConfig
 from src.utils.gatewaylogger import Glogger
 
-creds = GatewayConfig.get("OpenAICreds").get("secret")
+creds = json.loads(GatewayConfig.get("OpenAICreds").get("secret"))
 azure_tier = GatewayConfig.get("OpenAICreds").get("tier")
 azure_region = GatewayConfig.get("OpenAICreds").get("region")
 apiversion = GatewayConfig.get("OpenAICreds").get("apiversion")

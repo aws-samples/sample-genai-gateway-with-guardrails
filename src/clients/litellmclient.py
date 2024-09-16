@@ -7,7 +7,7 @@ from litellm import acompletion, aembedding
 from src.controllers.gatewayconfig import GatewayConfig
 from src.utils.gatewaylogger import Glogger
 
-creds = GatewayConfig.get("OpenAICreds").get("secret")
+creds = json.loads(GatewayConfig.get("OpenAICreds").get("secret"))
 azure_endpoint=creds.get("ApiBase")
 api_key=creds.get("ApiKey")
 azure_tier = GatewayConfig.get("OpenAICreds").get("tier")
@@ -46,7 +46,6 @@ class LiteLLMClient:
         elif provider=="amazon-bedrock":
             full_model = f"bedrock/{base_model}"
             aws_access_key_id, aws_secret_access_key, aws_session_token = self.get_aws_creds()
-            print("AWS creds: ", (aws_access_key_id, aws_secret_access_key, aws_session_token))
             request_body["aws_access_key_id"] = aws_access_key_id
             request_body["aws_secret_access_key"] = aws_secret_access_key
             request_body["aws_session_token"] = aws_session_token
