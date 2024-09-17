@@ -292,7 +292,7 @@ Access to GenAI Gateway is managed through API tokens that are stored in AWS Sec
 #### Step 3a: Option - Using Docker image
 
 Next steps is building docker container locally (use progress=plain to get detailed trace and consider dropping "--no-cache" option for faster docker builds if there is no change to docker files):
-```docker build --no-cache --pull --rm -f "dockerfile" -t genaigateway:latest "." --progress=plain```
+```docker build --no-cache --pull --rm -f "Dockerfile" -t genaigateway:latest "." --progress=plain```
 
 #### Step 4a: Start the Docker container
 ```docker run -it -p 9000:8443 genaigateway:latest```
