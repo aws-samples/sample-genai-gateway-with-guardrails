@@ -10,15 +10,16 @@ resource "aws_ecs_task_definition" "nginx" {
   family                   = "genai-task"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
-  cpu                      = "512"
-  memory                   = "1024"
+  cpu                      = "2048"
+  memory                   = "4096"
   execution_role_arn       = aws_iam_role.genai_task_execution_role.arn
   task_role_arn = aws_iam_role.genai_task_role.arn
 
   container_definitions = jsonencode([
     {
       name      = "${var.project_code}-${var.environment}-genai"
-      image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.aws_region.current.id}.amazonaws.com/${var.project_code}-repo-${var.environment}:latest"
+      image     = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${data.aws_region.current.id}.amazonaws.com/${var.project_code}-repo-${var.environment}:${var.image_id}"
+      imagePullPolicy = "ALWAYS"
       essential = true
       environment = [
           {
@@ -40,6 +41,12 @@ resource "aws_ecs_task_definition" "nginx" {
           {
               "name": "AUTHORIZATION_MAP",
               "value": "${var.project_code}_access_list_${var.environment}"
+          }
+      ]
+      secrets = [
+          {
+              "name": "OPENAI_SECRET",
+              "valueFrom": "${data.aws_secretsmanager_secret.openai_secret.arn}"
           }
       ]
       portMappings = [

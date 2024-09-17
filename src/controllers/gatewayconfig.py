@@ -27,10 +27,7 @@ class GatewayConfig:
                 raise FileNotFoundError(f"Configuration file not found: {config_file}")
 
             GatewayConfig._config = ConfigFactory.parse_file(config_file)
-        # GatewayConfig._config['deployment_region']=os.environ.get('AWS_REGION')
-        # GatewayConfig._config['persistence_datastream'] = os.environ.get('GATEWAY_AUDIT_DATA')
-        # GatewayConfig._config['persistence_metadatastream'] = os.environ.get('GATEWAY_METRICS')
-        # GatewayConfig._config['genaigateway_access_list']=os.environ.get('AUTHORIZATION_MAP')
+
         return GatewayConfig._config    
     
     @staticmethod
@@ -46,4 +43,3 @@ class GatewayConfig:
 # Load the configuration file
 if __name__ == "__main__":
     GatewayConfig.load_config()
-    print(f"Gateway supports {GatewayConfig.get('allowedModels')}")
