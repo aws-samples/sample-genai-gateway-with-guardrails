@@ -59,6 +59,11 @@ variable "acm_certificates" {
   default     = { "us-east-1" = "36103112-2637-464c-a243-db13abddd3dd", "us-west-2" = "c107a066-3cc0-49f0-9df9-411253e3ca0f" }
 }
 
+variable "image_id" {
+  description = "Image id. Value will be derived from commit id"
+  type        = string
+}
+
 # variable "kinesis_streams" {
 #   type = map(object({
 #     stream_name = string

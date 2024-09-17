@@ -49,7 +49,7 @@ Details of the API contract are provided below.
 | costcenter | String | Y | 12345 | The cost center of the consuming application |
 | provider | String | Y | amazon-bedrock, azure-openai | Name of the model vendor |
 | apicontext | String | N | chatcompletions | Type of vendor API being called |
-| requestbody | Object | Y | <code>{<br> &emsp; "model": "anthropic.claude-3-sonnet-20240229-v1:0",<br> &emsp; "body": {<br> &emsp; &emsp; &emsp;"anthropic_version": "bedrock-2023-05-31",<br> &emsp; &emsp; &emsp;"max_tokens": 20,<br> &emsp; &emsp; &emsp;"system": "You are a car expert.",<br> &emsp; &emsp; &emsp;"messages": [ <br> &emsp; &emsp; &emsp; &emsp; { <br> &emsp; &emsp; &emsp; &emsp; &emsp; "role": "user", <br> &emsp; &emsp; &emsp; &emsp; &emsp; "content": "Compare EV and ICE cars." <br> &emsp; &emsp; &emsp; &emsp; } <br> &emsp; &emsp; &emsp;] <br> &emsp; }, <br> &emsp; "accept": "application/json", <br> &emsp; "contentType": "application/json" <br> }</code> | Body of the request. This is identical to the request payload required by model provider |
+| requestbody | Object | Y | For Bedrock Claude 3 with "original" format:<br> <code>{<br> &emsp; "model": "anthropic.claude-3-sonnet-20240229-v1:0",<br> &emsp; "body": {<br> &emsp; &emsp; &emsp;"anthropic_version": "bedrock-2023-05-31",<br> &emsp; &emsp; &emsp;"max_tokens": 20,<br> &emsp; &emsp; &emsp;"system": "You are a car expert.",<br> &emsp; &emsp; &emsp;"messages": [ <br> &emsp; &emsp; &emsp; &emsp; { <br> &emsp; &emsp; &emsp; &emsp; &emsp; "role": "user", <br> &emsp; &emsp; &emsp; &emsp; &emsp; "content": "Compare EV and ICE cars." <br> &emsp; &emsp; &emsp; &emsp; } <br> &emsp; &emsp; &emsp;] <br> &emsp; }, <br> &emsp; "accept": "application/json", <br> &emsp; "contentType": "application/json" <br> }</code> <br> <br> For OpenAI GPT-4o (or any other LLM e.g., from Bedrock) with "openai" format:<br> <code>{<br> &emsp; "model": "GPT-4o",<br> &emsp;&emsp;"messages": [ <br> &emsp; &emsp; &emsp; &emsp; { <br> &emsp; &emsp; &emsp; &emsp; &emsp; "role": "user", <br> &emsp; &emsp; &emsp; &emsp; &emsp; "content": "Compare EV and ICE cars." <br> &emsp; &emsp; &emsp; &emsp; } <br>&emsp;&emsp;], <br> &emsp;&emsp;"stream": false <br>}</code> | Body of the request. If apiformat="original" in config/gateway.conf, this must be identical to the request payload required by model provider. If apiformat="openai" in config/gateway.conf, this must be in the OpenAI request format. |
 
 ### Response codes
 
@@ -72,8 +72,7 @@ Details of the API contract are provided below.
 | userid | String | user1 | The user ID. This allows consumer aplications to track usage by users |
 | costcenter | String | 12345 | The cost center of the consuming application |
 | provider | String | amazon-bedrock, azure-openai | Name of the model vendor |
-| requestbody | Object | <code>{<br> &emsp; "model": "anthropic.claude-3-sonnet-20240229-v1:0",<br> &emsp; "body": {<br> &emsp; &emsp; &emsp;"anthropic_version": "bedrock-2023-05-31",<br> &emsp; &emsp; &emsp;"max_tokens": 20,<br> &emsp; &emsp; &emsp;"system": "You are a car expert.",<br> &emsp; &emsp; &emsp;"messages": [ <br> &emsp; &emsp; &emsp; &emsp; { <br> &emsp; &emsp; &emsp; &emsp; &emsp; "role": "user", <br> &emsp; &emsp; &emsp; &emsp; &emsp; "content": "Compare EV and ICE cars." <br> &emsp; &emsp; &emsp; &emsp; } <br> &emsp; &emsp; &emsp;] <br> &emsp; }, <br> &emsp; "accept": "application/json", <br> &emsp; "contentType": "application/json" <br> }</code> | Body of the request |
-| responsebody | Object | <code>{<br> &emsp; "id": "msg_bdrk_01HEcTUpASyQrdr97Zb1kDpa", <br> &emsp; "type": "message", <br> &emsp; "role": "assistant", <br> &emsp; "model": "claude-3-sonnet-20240229", <br> &emsp; "content": [ <br> &emsp; &emsp; { <br> &emsp; &emsp; &emsp; "type": "text", <br> &emsp; &emsp; &emsp; "text": "Certainly! Here's a comparison of electric vehicles (EVs) and internal combustion engine " <br> &emsp; &emsp; } <br> &emsp; ], <br> &emsp; "stop_reason": "max_tokens", <br> &emsp; "stop_sequence": null, <br> &emsp; "usage": { <br> &emsp; &emsp; "input_tokens": 21, <br> &emsp; &emsp; "output_tokens": 20 <br> &emsp; } <br> }</code> | JSON containing full response from the vendor. In case of streaming, the response will come in chunks|
+| responsebody | Object | For Bedrock Claude 3 with "original" format:<br> <code>{<br> &emsp; "id": "msg_bdrk_01HEcTUpASyQrdr97Zb1kDpa", <br> &emsp; "type": "message", <br> &emsp; "role": "assistant", <br> &emsp; "model": "claude-3-sonnet-20240229", <br> &emsp; "content": [ <br> &emsp; &emsp; { <br> &emsp; &emsp; &emsp; "type": "text", <br> &emsp; &emsp; &emsp; "text": "Certainly! Here's a comparison of electric vehicles (EVs) and internal combustion engine " <br> &emsp; &emsp; } <br> &emsp; ], <br> &emsp; "stop_reason": "max_tokens", <br> &emsp; "stop_sequence": null, <br> &emsp; "usage": { <br> &emsp; &emsp; "input_tokens": 21, <br> &emsp; &emsp; "output_tokens": 20 <br> &emsp; } <br> }</code> <br> For OpenAI GPT-4o (or any other LLM e.g., from Bedrock) with "openai" format:<br> <code>{<br>&emsp;&emsp;"id": "chatcmpl-8a797a9f-3702-44d1-a0f4-4ddc77dc04d7"<br>&emsp;&emsp;"choices": [<br>&emsp; &emsp; &emsp;&emsp;{<br>&emsp; &emsp; &emsp; &emsp; "finish_reason": "length",<br>&emsp;&emsp;&emsp; &emsp; &emsp; "index": 0,<br>&emsp;&emsp;&emsp; &emsp; &emsp; "message": {<br>&emsp;&emsp;&emsp; &emsp; &emsp; &emsp; &emsp;  "content": "EV (Electric Vehicle) and ICE (",<br>&emsp;&emsp;&emsp; &emsp; &emsp; &emsp; &emsp; "role": "assistant",<br>&emsp;&emsp;&emsp; &emsp; &emsp; &emsp; &emsp; "tool_calls": [],<br>&emsp;&emsp;&emsp; &emsp; &emsp; &emsp; &emsp; "function_call": null<br>&emsp;&emsp;&emsp; &emsp; &emsp; }<br>&emsp;&emsp;&emsp; &emsp; }<br>&emsp;&emsp;],<br>&emsp;&emsp;"created": 1726521075,<br>&emsp;&emsp;"model": "GPT-4o",<br>&emsp;&emsp;"object": "chat.completion",<br>&emsp;&emsp;"system_fingerprint": null,<br>&emsp;&emsp;"usage": {<br>&emsp;&emsp;&emsp; &emsp; "prompt_tokens": 15,<br>&emsp;&emsp; &emsp;&emsp; "completion_tokens": 10,<br>&emsp;&emsp;&emsp; &emsp; "total_tokens": 25<br>&emsp;&emsp;}<br>}<br></code>| JSON containing full response from the vendor. In case of streaming, the response will come in chunks|
 
 ## Deployment Guide
 
@@ -189,16 +188,22 @@ For each AWS account where you want to deploy the GenAI Gateway, complete the fo
 7. Under Bucket type, choose General purpose.
 8. For Bucket name, enter a name for your bucket.
 
-#### Step 6: Create/update backend Terraform configuration
+#### Step 6: Create secret for OpenAI API Key and API Base 
+Create a secret in your AWS account(s) Secrets Manager called `openai_secret` and initialize it with `ApiKey` and `ApiBase` actual or dummy values. 
+
+#### Step 7: Update GenAI Gateway configuration
+Update ./config/gateway.conf with your parameters. 
+
+#### Step 8: Create/update backend Terraform configuration
 Update ./conf/dev.conf with the newly created S3 bucket.
 
 For example, bucket="851725374757-terraform-state"
 
-#### Step 7: Set/update Terraform environment variables
+#### Step 9: Set/update Terraform environment variables
 
 Update ./vars/dev.conf with the newly created S3 bucket.
 
-#### Step 8: Create GitLab environment
+#### Step 10: Create GitLab environment
 
 1. Go to Operate > Environments in your project.
 2. Select "New environment."
@@ -206,7 +211,7 @@ Update ./vars/dev.conf with the newly created S3 bucket.
 
 ![environment](diagrams/gitlab_environment.png)
 
-#### Step 9: Create GitLab variable
+#### Step 11: Create GitLab variable
 
 1. Go to Settings > CI/CD > Variables in your GitLab project.
 
@@ -220,7 +225,7 @@ Update ./vars/dev.conf with the newly created S3 bucket.
 | AWS_DEFAULT_REGION | dev          | No        | Yes       | AWS default region                              |
 | AWS_PIPELINE_DEPLOY_ROLE | dev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
 
-#### Step 10: Run GitLab pipeline
+#### Step 12: Run GitLab pipeline
 
 ##### Manual execution
 
@@ -248,11 +253,12 @@ GitLab pipeline stages are sequential.
 After the pipleine has successfully run, go to EC2/Load Balancing console and copy the DNS name of the `genai-gateway-<env>-alb`load balancer. This is the URL that consumers can use to make HTTPS calls to the GenAI Gateway. 
 
 
-#### Step 11: Auth Token Generation for Consumers
+#### Step 13: Auth Token Generation for Consumers
 Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. As the admin, you can run `helper_scripts/generete_access_token.py` in your terminal to create/update the secret in AWS Secrets Manager and populate it with API tokens for each consuming application/user (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when consumers want to call the GenAI Gateway, they need to provide the token in their HTTPS request header. Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples. 
 
-### Serving locally with Docker
-As a developer, you may want to customize the GenAI Gateway app (core functionality within the FastAPI app) and test it locally before deploying the end-to-end solution on AWS. This section, and the next, provide a step by step guide for local deployment. 
+## LOCAL SETUP
+
+As a developer, you may want to customize the GenAI Gateway app (core functionality within the FastAPI app) and test it locally before deploying the end-to-end solution on AWS. This section, and the next, provide a step by step guide for local deployment. Note, you have 2 options to test the application. Using Docker is closer to what would be the set up in ECS, however, it adds in additional layers of Docker and Gunicorn. If you need a quick way to test Gateway code changes, you can head to option using Uvicorn where you will directly launch the FASTAPI application without requiring Docker. 
 
 The Gateway container includes following elements:
 1. The python code that is contained in src
@@ -276,21 +282,22 @@ The script generates SSL certificates for secure communication, sets up authenti
 - ```ENV GATEWAY_AUDIT_DATA="<kinesis stream which is meant to have all fields including request response>"```
 - ```ENV GATEWAY_METRICS="<kinesis stream which is meant to have only the metrics>"```
 - ```ENV AWS_REGION="<AWS region>"```
+- ```ENV OPENAI_SECRET='{"ApiKey":"<your value>","ApiBase":"<your value>"}'```
 
 #### Step 2: Generate access tokens for GenAI Gateway
 Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. You can run `helper_scripts/generete_access_token.py` in your terminal. This will create a secret in AWS secrets Manager in your AWS account and populate it with API tokens (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
 
 ```export GATEWAY_TOKEN="<token mapped to the appid in secrets manager>"```
 
-#### Step 3: Build Docker image
+#### Step 3a: Option - Using Docker image
 
 Next steps is building docker container locally (use progress=plain to get detailed trace and consider dropping "--no-cache" option for faster docker builds if there is no change to docker files):
-```docker build --no-cache --pull --rm -f "dockerfile" -t genaigateway:latest "." --progress=plain```
+```docker build --no-cache --pull --rm -f "Dockerfile" -t genaigateway:latest "." --progress=plain```
 
-#### Step 4: Start the Docker container
+#### Step 4a: Start the Docker container
 ```docker run -it -p 9000:8443 genaigateway:latest```
 
-#### Step 5: Call the gateway
+#### Step 5a: Call the gateway
 You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to your local GenAI Gateway at
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
@@ -303,10 +310,10 @@ and for aggressive cleanup, use:
 
 ```docker system prune -a```
 
-### Serving locally with Uvicorn
+### Step 3b: - Option - Serving locally with Uvicorn
 For quick application testing, one can bypass NGInx, Docker and Gunicorn; and directly start the Gateway using Uvicorn server process. You need to complete steps 0, 1 and 2 from above, and run `pip install -r requirements.txt` in your terminal before proceeding to next steps. 
 
-#### Step 3: Generate self-signed SSL certificate
+#### Step 4b: Generate self-signed SSL certificate
 
 To start uvicorn server with ssl enabled, we need to generate self-signed SSL certificate. To do so, follow the below steps:
 
@@ -315,7 +322,7 @@ To start uvicorn server with ssl enabled, we need to generate self-signed SSL ce
 
 The above command will generate a cert.pem and a key.pem in ssl folder created earlier
 
-#### Step 4: Start uvicorn server 
+#### Step 5b: Start uvicorn server 
 
 Run the following command from the root directory of genai-gateway repository (i.e., run `cd ..` if you have just completed step 3 above):
 ```uvicorn src.controllers.main:app --host 0.0.0.0 --port 9000  --ssl-certfile=ssl/cert.pem --ssl-keyfile=ssl/key.pem  --log-level=debug```
@@ -324,18 +331,35 @@ To start uvicorn in debug mode, add reload and reload-dir options as below
 
 ```uvicorn src.controllers.main:app --host 0.0.0.0 --port 9000  --ssl-certfile=ssl/cert.pem --ssl-keyfile=ssl/key.pem  --reload --reload-dir=src```
 
-#### Step 5: Call the gateway
+#### Step 6b: Call the gateway
 You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to your local GenAI Gateway at
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
+## ANALYTICS
+
+Upon running the crawlers which are created through terraform, every environment will have 2 Athena tables. One with all the confidential data like requests/prompts and responses/completions, and another with just the metrics. Role based authorization of this data is beyond the scope of this offerring. If required LakeFormation with LF tags is what is recommended. 
+Below are some examples of queries that are possible with the data persisted in S3 through Kinesis Firehose:
+
+
+Run this if Crawler is not scheduled:
+![MsckRepair](diagrams/MSCKRepairMetricsTable.png)
+
+For usage calculations:
+![UsageCalculations](diagrams/UsageAthena.png)
+
+To Browse persisted data:
+![BrowsePersistedData](diagrams/MonthlyTransactions.png)
+
+
+
 ## NEXT STEPS
-* Add API route for automated token generation
-* Add option to use LiteLLM (standard openai-based input/output format)
+* Add API route for automated access token generation
 * Add rate limiting functionality 
 * Add central guardrail for Bedrock and external LLMs
 * Enabling Amazon CloudWatch error logging on Firehose
 * Setup Event based crawling on incoming data for Glue crawlers to avoid recrawling all the data everytime the crawler runs
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
+* Currently terraform/crawlers.tf has a bracket permission for glue_role_policy. This needs to be narrowed.
 
 
 
