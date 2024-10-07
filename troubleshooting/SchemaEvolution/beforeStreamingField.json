@@ -1,0 +1,19 @@
+{
+    "transactionid": "0b321801-e75a-4bb9-9c3b-e6579d0b5d25",
+    "dt": "20240913",
+    "transactionstartdate": "2024-09-13 00:03:29+0000",
+    "requestid": "3e509bc0784943eba9bc93b73400823d",
+    "requestdatetime": "2024-09-13T00:03:28+0000",
+    "appid": "admin",
+    "provider": "amazon-bedrock",
+    "costcenter": "proserve",
+    "userid": "sunita",
+    "prompttokens": "21",
+    "completiontokens": "20",
+    "processingtime": 1.367453,
+    "transactionendtime": "2024-09-13 00:03:30+0000",
+    "streaming": false,
+    "requestbody": "{\"model\": \"anthropic.claude-3-sonnet-20240229-v1:0\", \"body\": {\"anthropic_version\": \"bedrock-2023-05-31\", \"max_tokens\": 20, \"system\": \"You are a car expert.\", \"messages\": [{\"role\": \"user\", \"content\": \"Compare EV and ICE cars.\"}]}, \"accept\": \"application/json\", \"contentType\": \"application/json\"}",
+    "responsebody": "{\"id\": \"msg_bdrk_0137hpZAfrMSP8zNu1sbg3by\", \"type\": \"message\", \"role\": \"assistant\", \"model\": \"claude-3-sonnet-20240229\", \"content\": [{\"type\": \"text\", \"text\": \"Here's a comparison of electric vehicles (EVs) and internal combustion engine (ICE)\"}], \"stop_reason\": \"max_tokens\", \"stop_sequence\": null, \"usage\": {\"input_tokens\": 21, \"output_tokens\": 20}}"
+  }
+  
