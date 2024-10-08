@@ -7,9 +7,10 @@ from openai import AsyncAzureOpenAI
 from src.controllers.gatewayconfig import GatewayConfig
 from src.utils.gatewaylogger import Glogger
 
-creds = GatewayConfig.get("OpenAICreds").get("secret")
-openai_tier = GatewayConfig.get("OpenAICreds").get("tier")
-openai_region = GatewayConfig.get("OpenAICreds").get("region")
+creds = json.loads(GatewayConfig.get("OpenAICreds").get("secret"))
+azure_tier = GatewayConfig.get("OpenAICreds").get("tier")
+azure_region = GatewayConfig.get("OpenAICreds").get("region")
+apiversion = GatewayConfig.get("OpenAICreds").get("apiversion")
 max_retries = GatewayConfig.get("OpenAICreds").get("client").get("max_retries")
 verify = os.environ.get('SSL_CERT_FILE')
 http_client = httpx.AsyncClient(verify=verify)
@@ -19,48 +20,21 @@ class OpenAIClient:
         self.client = AsyncAzureOpenAI(
             azure_endpoint=creds.get("ApiBase"),
             api_key=creds.get("ApiKey"),
-            api_version=creds.get("ApiVersion"),
+            api_version=apiversion,
             http_client=http_client,
             max_retries=max_retries)
         
     
-    async def  invoke_openai(self, request_body, request_id, transaction_id):
-        messages = request_body.get("messages")
-        temperature = request_body.get("temperature", None)
-        stream = request_body.get("stream", False)
-        n = request_body.get("n", 1)
-        seed = request_body.get("seed", None)
-        max_tokens = request_body.get("max_tokens", None)
-        functions = request_body.get("functions", None)
+    async def invoke_openai(self, request_body, request_id, transaction_id):
         
         base_model = request_body.get("model")
-        full_model = f"{base_model}-{openai_tier}-{openai_region}"
+        full_model = f"{base_model}-{azure_tier}-{azure_region}"
+
+        request_body["model"] = full_model
         
         try:
             Glogger.log(f"LAYER: CLIENTS: Invoking OpenAI model: {full_model} for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
-            if functions:
-                function_call = request_body.get("function_call",'auto')
-                output = await self.client.acreate_chat_completion(
-                    model=full_model,
-                    messages=messages,
-                    temperature=temperature,
-                    stream=stream,
-                    n=n,
-                    seed=seed,
-                    max_tokens=max_tokens,
-                    functions=functions,
-                    function_call=function_call
-                )
-            else:
-                output = await self.client.completions.create(
-                    model=full_model,
-                    messages=messages,
-                    temperature=temperature,
-                    stream=stream,
-                    n=n,
-                    seed=seed,
-                    max_tokens=max_tokens
-                )
+            output = await self.client.chat.completions.create(**request_body)
             Glogger.log(f"LAYER: CLIENTS: OpenAI model: {full_model} invoked successfully for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
             return output
         except (openai.APIConnectionError,
@@ -87,30 +61,15 @@ class OpenAIClient:
         
         
             
-    async def invoke_openai_embeddings(self, request_body, request_id, transaction_id):   
+    async def invoke_openai_embedding(self, request_body, request_id, transaction_id):   
         Glogger.log(f"LAYER: CLIENTS: Invoking OpenAI embeddings model for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
-        input_texts = request_body.get("input")
         base_model = request_body.get("model") 
-        full_model = f"{base_model}-{openai_tier}-{openai_region}"
-        user = request_body.get("user")
-        encoding_format = request_body.get("encoding_format", "float")
-        dimensions = request_body.get("dimensions", 1536)    
-            
-            #prepare the base arguments for embeddings.create call
-        embed_args = {
-            'model': full_model,
-            'input': input_texts,
-            'user': user    
-        }
-        if user is not None:
-            embed_args['user'] = user
-        if dimensions is not None:
-            embed_args['dimensions'] = dimensions
+        full_model = f"{base_model}-{azure_tier}-{azure_region}"
+        request_body["model"] = full_model
+
         try:
             Glogger.log(f"LAYER: CLIENTS: Invoking OpenAI embeddings model for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
-            output = await self.client.embeddings.create(
-                **embed_args
-            )    
+            output = await self.client.embeddings.create(**request_body)    
             Glogger.log(f"LAYER: CLIENTS: OpenAI embeddings model invoked successfully for the requestid {request_id} and transactionid {transaction_id}. Worker ID [{os.getpid()}]")
             return output
         except (openai.APIConnectionError,

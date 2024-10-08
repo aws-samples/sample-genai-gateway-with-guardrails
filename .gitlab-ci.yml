@@ -5,55 +5,133 @@ variables:
   # Terraform variable
   TF_ROOT: ${CI_PROJECT_DIR}/terraform
 
+  AWS_CREDS_TARGET_ROLE: ${AWS_CREDS_TARGET_ROLE}
+  ECR_REGISTRY_USER: AWS
+
   # Docket variable
   DOCKER_HOST: tcp://docker:2375
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
 
 stages:
-    - format
-    - dev_plan
-    - dev_apply
+    - tf-plan
+    - tf-apply-ecr
+    - docker-build
+    - docker-push
+    - tf-apply
 
 image:
-  name: hashicorp/terraform:light
+  name: amazon/aws-cli:latest
   entrypoint:
     - '/usr/bin/env'
     - 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin'
-
-before_script:
-    - export AWS_ACCOUNT_ID=${AWS_ACCOUNT_ID}
-    - export AWS_ACCESS_KEY=${AWS_ACCESS_KEY_ID}
-    - export AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-    - export AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
-
-format:
-    stage: format
+run_terraform_plan:
+    stage: tf-plan
+    before_script:
+      - yum install -y yum-utils jq
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum -y install terraform
+      - aws_credentials=$(aws sts assume-role --role-arn ${AWS_PIPELINE_DEPLOY_ROLE} --role-session-name "RoleSession" --output json)
+      - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
+      - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
+      - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
+      - export TF_VAR_image_id=$CI_COMMIT_SHORT_SHA
     script:
-        - cd ${TF_ROOT}
-        - terraform fmt
-dev_plan:
-    stage: dev_plan
-    dependencies:
-      - format
-    script:
-        - cd ${TF_ROOT}
-        - terraform init -backend-config=dev.conf
-        - terraform plan -var-file="dev.tfvars" -out "tf-dev-plan"
+      - cd ${TF_ROOT}
+      - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
+      - terraform workspace select -or-create $CI_COMMIT_REF_NAME
+      - terraform plan -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars
     environment:
-      name: dev
-    artifacts:
-      paths:
-        - ${TF_ROOT}/tf-dev-plan
-dev_apply:
-    stage: dev_apply
-    dependencies:
-      - dev_plan
+      name: $CI_COMMIT_REF_NAME
+
+run_terraform_apply_for_ecr:
+    stage: tf-apply-ecr
+    before_script:
+      - yum install -y yum-utils jq
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum -y install terraform
+      - aws_credentials=$(aws sts assume-role --role-arn ${AWS_PIPELINE_DEPLOY_ROLE} --role-session-name "RoleSession" --output json)
+      - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
+      - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
+      - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
+      - export TF_VAR_image_id=$CI_COMMIT_SHORT_SHA
     script:
        - cd ${TF_ROOT}
-       - terraform init -backend-config=dev.conf
-       - terraform apply -input=false ${TF_ROOT}/tf-dev-plan
+       - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
+       - terraform workspace select -or-create $CI_COMMIT_REF_NAME
+       - terraform apply -target  aws_ecr_repository.ecr_repo -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars --auto-approve
+       - echo "ECR_REGISTRY_PASSWORD=`aws ecr get-login-password --region $AWS_DEFAULT_REGION `">> build.env
+       - echo "ECR_REPOSITORY_URI=`terraform output -json ecr_repository_url | jq -r '.'`" >> build.env
     environment:
-      name: dev
-    when: manual
+      name: $CI_COMMIT_REF_NAME
+    needs:
+      - job: run_terraform_plan
+        artifacts: true
+    artifacts:
+      reports:
+        dotenv: ${TF_ROOT}/build.env
+      expire_in: 1 mins
 
+
+build_docker_image:
+  stage: docker-build
+  image:
+    name: gcr.io/kaniko-project/executor:v1.19.2-debug
+    entrypoint: [""]
+  script:
+    - /kaniko/executor
+      --context "${CI_PROJECT_DIR}"
+      --dockerfile "${CI_PROJECT_DIR}/Dockerfile"
+      --destination $CI_COMMIT_SHORT_SHA
+      --tar-path $PROJECT_CODE.tar
+      --no-push
+  environment:
+    name: $CI_COMMIT_REF_NAME
+  needs:
+    - job: run_terraform_apply_for_ecr
+      artifacts: false
+
+  artifacts:
+    paths:
+      - $PROJECT_CODE.tar
+    when: on_success
+    expire_in: 30 mins
+
+push_docker_image:
+  stage: docker-push
+  environment:
+    name: $CI_COMMIT_REF_NAME
+  image:
+    name: gcr.io/go-containerregistry/crane:debug
+    entrypoint: [""]
+  script:
+    - echo $ECR_REGISTRY_PASSWORD
+    - crane auth login -u $ECR_REGISTRY_USER -p $ECR_REGISTRY_PASSWORD $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+    - crane push $PROJECT_CODE.tar $ECR_REPOSITORY_URI:$CI_COMMIT_SHORT_SHA
+  needs:
+    - job: run_terraform_apply_for_ecr
+      artifacts: true
+    - job: build_docker_image
+      artifacts: true
+
+run_terraform_apply:
+    stage: tf-apply
+    before_script:
+      - yum install -y yum-utils jq
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum -y install terraform
+      - aws_credentials=$(aws sts assume-role --role-arn ${AWS_PIPELINE_DEPLOY_ROLE} --role-session-name "RoleSession" --output json)
+      - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
+      - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
+      - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
+      - export TF_VAR_image_id=$CI_COMMIT_SHORT_SHA
+    script:
+       - cd ${TF_ROOT}
+       - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
+       - terraform workspace select -or-create $CI_COMMIT_REF_NAME
+       - terraform apply -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars --auto-approve
+    environment:
+      name: $CI_COMMIT_REF_NAME
+    needs:
+      - job: push_docker_image
+        artifacts: true

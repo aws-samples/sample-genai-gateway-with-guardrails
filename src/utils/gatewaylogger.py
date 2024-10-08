@@ -11,16 +11,20 @@ class Glogger:
     def setlogger():
         # Get the root logger
         Glogger._glog = logging.getLogger("Glogger")
-
+        Glogger._glog.info("Configuring Gateway logger")
         # Configure the root logger
         Glogger.loglevel=GatewayConfig.get("loglevel","INFO")
         Glogger._glog.setLevel(Glogger.loglevel)
         formatter = logging.Formatter('%(asctime)s %(levelname)s: %(message)s')
 
-        # Add a stream handler to the root logger
-        console_handler = logging.StreamHandler(sys.stdout)
-        console_handler.setFormatter(formatter)
-        Glogger._glog.addHandler(console_handler)
+        # Add a stream handler to the root logger if it doesn't have any handlers
+        # if not Glogger._glog.handlers:
+        #     console_handler = logging.StreamHandler(sys.stdout)
+        #     Glogger._glog.addHandler(console_handler)
+        
+        # Set the formatter for the logger
+        for handler in Glogger._glog.handlers:
+            handler.setFormatter(formatter)
         return Glogger._glog
 
     @staticmethod

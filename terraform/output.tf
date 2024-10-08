@@ -28,6 +28,12 @@ output "azs" {
   value       = module.vpc.azs
 }
 
-output "kinesis-stream" {
-  value = aws_kinesis_stream.kinesis-stream.id
+# ECR
+output "ecr_repository_url" {
+  description = "The URL of the ECR repository"
+  value       = aws_ecr_repository.ecr_repo.repository_url
 }
+
+#output "kinesis-stream" {
+#  value = aws_kinesis_stream.kinesis-stream.id
+#}

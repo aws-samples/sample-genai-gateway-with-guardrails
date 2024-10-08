@@ -19,7 +19,6 @@ class PayloadProcessor:
             "appid": payload.appid,
             "provider": payload.provider,
             "costcenter": payload.costcenter,
-            "userid": payload.userid,
-            "requestbody": payload.requestbody
+            "userid": payload.userid
         }
         return request_body, transaction_start_date, meta_dict

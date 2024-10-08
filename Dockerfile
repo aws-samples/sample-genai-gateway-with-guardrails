@@ -6,8 +6,6 @@ RUN apk update
 RUN apk add gcc python3-dev musl-dev linux-headers libffi-dev libc-dev g++ openblas-dev
 RUN apk add py-pip
 
-ENV AUTHORIZATION_MAP="genaigateway_access_list_dev"
-
 WORKDIR /opt/app
 COPY requirements.txt .
 RUN python3 -m venv .venv
