@@ -4,3 +4,4 @@
 .venv
 ssl
 app_token_mapping.json
+__pycache__
