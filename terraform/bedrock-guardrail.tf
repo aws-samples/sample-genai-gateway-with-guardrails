@@ -41,7 +41,7 @@ resource "awscc_bedrock_guardrail" "gateway_guardrail" {
     pii_entities_config = [
       {
         action = "ANONYMIZE"
-        type   = "NAME"
+        type   = "IP_ADDRESS"
       },
       {
         action = "BLOCK"
@@ -109,7 +109,7 @@ resource "aws_secretsmanager_secret" "gateway_guardrailid_secret" {
   description = "This secret has bedrock guardrail id for genai gateway"
 }
 
-# add secret
+# add this to param store:
 
 resource "aws_secretsmanager_secret_version" "gateway_guardrailid_secret_val" {
   secret_id = aws_secretsmanager_secret.gateway_guardrailid_secret.id
