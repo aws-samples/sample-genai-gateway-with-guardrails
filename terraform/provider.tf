@@ -2,12 +2,12 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.52.0"
+      version = "~> 5.64.0"
     }
 
     awscc = {
       source = "hashicorp/awscc"
-      version = "~> 1.0"
+      version = "~> 1.16.1"
     }
   }
   required_version = ">= 0.12"
