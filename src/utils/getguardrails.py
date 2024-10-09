@@ -2,6 +2,7 @@ import boto3
 import botocore
 import logging
 import json
+from typing import Optional
 from src.controllers.gatewayconfig import GatewayConfig
 
 
@@ -28,17 +29,19 @@ def get_secret_value(secret_id: str) -> str:
             logging.error(f"Error retrieving secret: {err}")
 
 
-def get_guardrailid(secret_id: str) -> str:
+def get_guardrailid(secret_id: str,  strength: Optional[str] = 'high') -> str:
     """
     Function to get guardrail id using secret_id
 
     Args:
                     secret_id (str): secret id to retrieve
+                    strength (str): strength of the guardrail
+                    (high, medium or low). Default is high
 
     Returns:
                     str: guardrail id
     """
-    arn = json.loads(get_secret_value(secret_id))["guardrailId"]
+    arn = json.loads(get_secret_value(secret_id))[strength]
     return arn.split("/")[-1]
 
 
