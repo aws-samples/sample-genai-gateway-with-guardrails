@@ -1,4 +1,4 @@
-from aiobotocore.session import get_session
+from botocore.session import get_session
 import asyncio
 import json
 import logging
@@ -61,36 +61,35 @@ async def get_prompt(MODEL_TO_TEST):
         
     return payload    
 
-
 async def invoke_bedrock_stream_test(bedrock_model, payload):
-    async with session.create_client("bedrock-runtime", region_name="us-east-1") as client:
-            response = await client.invoke_model_with_response_stream(
-                modelId=bedrock_model,
-                body=json.dumps(payload),
-                # Accept="application/json",
-                # ContentType="application/json",
-            )
-            print(f"Response from Bedrock: {response}")
-            #return response
-            async for event in response["body"]:
-                if "chunk" in event:
-                    chunk = event["chunk"]["bytes"]
-                    print(chunk.decode("utf-8"), end="", flush=True)
-                    yield chunk.decode("utf-8")
-       
+    client = session.create_client("bedrock-runtime", region_name="us-east-1")
+    response = client.invoke_model_with_response_stream(
+        modelId=bedrock_model,
+        body=json.dumps(payload),
+        # Accept="application/json",
+        # ContentType="application/json",
+    )
+    print(f"Response from Bedrock: {response}")
+    #return response
+    async for event in response["body"]:
+        if "chunk" in event:
+            chunk = event["chunk"]["bytes"]
+            print(chunk.decode("utf-8"), end="", flush=True)
+            yield chunk.decode("utf-8")
+
 async def whatismyrole():
-    async with session.create_client("sts", region_name="us-west-2") as client:
-        try:
-            response = await client.get_caller_identity()
-            print(f"Assumed role ARN: {response['Arn']}")
-        except ClientError as e:
-            print(f"Error getting caller identity: {e}")         
+    client = session.create_client("sts", region_name="us-west-2")
+    try:
+        response = client.get_caller_identity()
+        print(f"Assumed role ARN: {response['Arn']}")
+    except ClientError as e:
+        print(f"Error getting caller identity: {e}")         
 
 async def get_model_list():
-    async with session.create_client("bedrock", region_name="us-east-1") as client:
-        response = await client.list_foundation_models()
-        print(f"Available models: {response['modelSummaries']}")
-        return response['modelSummaries']
+    client = session.create_client("bedrock", region_name="us-east-1")
+    response = client.list_foundation_models()
+    print(f"Available models: {response['modelSummaries']}")
+    return response['modelSummaries']
 
 async def run_tests():
     for i in range(number_of_tests):
