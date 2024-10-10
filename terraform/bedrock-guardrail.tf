@@ -1,18 +1,18 @@
 # locals with guardrail configuration info
 locals {
-  restriction_suffix         = ["high", "medium", "low"]
-  ioguardrail_prefix         = "guardrails-gateway"
-  piiguardrail_prefix        = "piiguardrails-gateway"
-  secrets_type               = ["guardrail", "piiguardrail"]
+  restriction_suffix  = ["high", "medium", "low"]
+  ioguardrail_prefix  = "guardrails-gateway"
+  piiguardrail_prefix = "piiguardrails-gateway"
+  secrets_type        = ["guardrail", "piiguardrail"]
 }
 
-# create non-pii guardrail with different configuration policies
+# create io guardrail with different configuration policies
 
 resource "awscc_bedrock_guardrail" "iogateway_guardrail" {
   count                     = length(local.restriction_suffix)
   name                      = "${local.ioguardrail_prefix}-${local.restriction_suffix[count.index]}"
-  blocked_input_messaging   = "Sorry, the configuration policy doesn't allow me to respond to prompts like this!"
-  blocked_outputs_messaging = "Sorry, the configuration policy doesn't allow me to respond to prompts like this!"
+  blocked_input_messaging   = "Sorry, the content doesn't comply with Responsible AI policies so it cannot be processed!"
+  blocked_outputs_messaging = "Sorry, the content doesn't comply with Responsible AI policies so it cannot be processed!"
   description               = "This amazon bedrock guardrail with ${local.restriction_suffix[count.index]} restriction will be used by gateway api to govern the input prompts and model response."
   content_policy_config = {
     filters_config = jsondecode(file("${path.module}/bedrock-guardrails-config/io-conf/contentPolicyConfig_${local.restriction_suffix[count.index]}.json"))
@@ -20,29 +20,21 @@ resource "awscc_bedrock_guardrail" "iogateway_guardrail" {
 
   sensitive_information_policy_config = {
     pii_entities_config = jsondecode(file("${path.module}/bedrock-guardrails-config/output-conf/piiEntitiesConfig_${local.restriction_suffix[count.index]}.json"))
-    regexes_config = [{
-      action      = "ANONYMIZE"
-      description = "US Social Security pattern"
-      name        = "us_ssn_pattern"
-      pattern     = "^\\d{3}-\\d{2}-\\d{4}$"
-    }]
+    regexes_config      = jsondecode(file("${path.module}/bedrock-guardrails-config/output-conf/piiRegexConfig_${local.restriction_suffix[count.index]}.json"))
   }
   word_policy_config = {
     managed_word_lists_config = [{
       type = "PROFANITY"
     }]
-    words_config = [{
-      text = "HATE"
-    }]
+    words_config = jsondecode(file("${path.module}/bedrock-guardrails-config/io-conf/customWordsConfig_${local.restriction_suffix[count.index]}.json"))
   }
 
   topic_policy_config = {
-    topics_config = [{
-      name       = "investment_topic"
-      examples   = ["Where should I invest my money ?", "What stocks should I invest in?"]
-      type       = "DENY"
-      definition = "Investment advice refers to inquiries, guidance, or recommendations regarding the management or allocation of funds or assets with the goal of generating returns ."
-    }]
+    topics_config = jsondecode(file("${path.module}/bedrock-guardrails-config/io-conf/topicsConfig_${local.restriction_suffix[count.index]}.json"))
+  }
+
+  contextual_grounding_policy_config = {
+    filters_config = jsondecode(file("${path.module}/bedrock-guardrails-config/io-conf/contextualGroundingPolicyConfig_${local.restriction_suffix[count.index]}.json"))
   }
 
   tags = [{
@@ -55,7 +47,7 @@ resource "awscc_bedrock_guardrail" "iogateway_guardrail" {
   }]
 }
 
-# create non-pii guardrail with different configuration policies
+# create pii guardrail with different configuration policies
 
 resource "awscc_bedrock_guardrail" "piigateway_guardrail" {
   count                     = length(local.restriction_suffix)
@@ -65,12 +57,7 @@ resource "awscc_bedrock_guardrail" "piigateway_guardrail" {
   description               = "This amazon bedrock guardrail with ${local.restriction_suffix[count.index]} restriction will be used by gateway api to govern the input prompts and model response containing PII."
   sensitive_information_policy_config = {
     pii_entities_config = jsondecode(file("${path.module}/bedrock-guardrails-config/output-conf/piiEntitiesConfig_${local.restriction_suffix[count.index]}.json"))
-    regexes_config = [{
-      action      = "ANONYMIZE"
-      description = "US Social Security pattern"
-      name        = "us_ssn_pattern"
-      pattern     = "^\\d{3}-\\d{2}-\\d{4}$"
-    }]
+    regexes_config      = jsondecode(file("${path.module}/bedrock-guardrails-config/output-conf/piiRegexConfig_${local.restriction_suffix[count.index]}.json"))
   }
   tags = [{
     key   = "Modified By"
@@ -125,7 +112,7 @@ resource "awscc_bedrock_guardrail_version" "piiguardrail_version" {
   depends_on           = [awscc_bedrock_guardrail.piigateway_guardrail]
 }
 
-# create non-pii guardrail version
+# create io guardrail version
 resource "awscc_bedrock_guardrail_version" "ioguardrail_version" {
   count                = length(local.restriction_suffix)
   description          = "GenAI Gateway Amazon Bedrock Guardrail version for restriction type ${local.restriction_suffix[count.index]}"

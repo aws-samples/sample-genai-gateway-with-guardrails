@@ -4,7 +4,7 @@
         "type": "IP_ADDRESS"
     },
     {
-        "action": "BLOCK",
+        "action": "ANONYMIZE",
         "type": "US_SOCIAL_SECURITY_NUMBER"
     },
     {

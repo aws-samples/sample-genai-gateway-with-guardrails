@@ -1,0 +1,6 @@
+[
+    {
+        "type": "RELEVANCE",
+        "threshold": 0.5
+    }
+]

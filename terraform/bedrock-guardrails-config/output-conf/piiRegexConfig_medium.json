@@ -1,0 +1,8 @@
+[
+    {
+        "action": "ANONYMIZE",
+        "description": "Individual tax payer identification pattern for USA",
+        "name": "us_itin_pattern",
+        "pattern": "^\\d{3}-\\d{2}-\\d{4}$"
+    }
+]
