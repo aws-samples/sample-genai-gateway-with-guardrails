@@ -195,7 +195,7 @@ Create a secret in your AWS account(s) Secrets Manager called `openai_secret` an
 Update ./config/gateway.conf with your parameters. 
 
 #### Step 8: Setup backend Terraform configuration
-Update Terraform environment variables (for example, ./conf/dev.conf) with the newly (from step 5) created S3 bucket.
+Update Terraform environment variables (for example, ../terraform/conf/dev.conf) with the newly (from step 5) created S3 bucket.
 
 For example, bucket="851725374757-terraform-state"
 
