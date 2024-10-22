@@ -194,16 +194,13 @@ Create a secret in your AWS account(s) Secrets Manager called `openai_secret` an
 #### Step 7: Update GenAI Gateway configuration
 Update ./config/gateway.conf with your parameters. 
 
-#### Step 8: Create/update backend Terraform configuration
-Update ./conf/dev.conf with the newly created S3 bucket.
+#### Step 8: Setup backend Terraform configuration
+Update Terraform environment variables (for example, ./terraform/conf/dev.conf) with the newly (from step 5) created S3 bucket.
 
 For example, bucket="851725374757-terraform-state"
 
-#### Step 9: Set/update Terraform environment variables
 
-Update ./vars/dev.conf with the newly created S3 bucket.
-
-#### Step 10: Create GitLab environment
+#### Step 9: Create GitLab environment
 
 1. Go to Operate > Environments in your project.
 2. Select "New environment."
@@ -211,7 +208,7 @@ Update ./vars/dev.conf with the newly created S3 bucket.
 
 ![environment](diagrams/gitlab_environment.png)
 
-#### Step 11: Create GitLab variable
+#### Step 10: Create GitLab variable
 
 1. Go to Settings > CI/CD > Variables in your GitLab project.
 
@@ -225,7 +222,7 @@ Update ./vars/dev.conf with the newly created S3 bucket.
 | AWS_DEFAULT_REGION | dev          | No        | Yes       | AWS default region                              |
 | AWS_PIPELINE_DEPLOY_ROLE | dev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
 
-#### Step 12: Run GitLab pipeline
+#### Step 11: Run GitLab pipeline
 
 ##### Manual execution
 
