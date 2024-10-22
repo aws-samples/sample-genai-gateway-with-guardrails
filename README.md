@@ -194,16 +194,13 @@ Create a secret in your AWS account(s) Secrets Manager called `openai_secret` an
 #### Step 7: Update GenAI Gateway configuration
 Update ./config/gateway.conf with your parameters. 
 
-#### Step 8: Create/update backend Terraform configuration
-Update ./conf/dev.conf with the newly created S3 bucket.
+#### Step 8: Setup backend Terraform configuration
+Update Terraform environment variables (for example, ./terraform/conf/dev.conf) with the newly (from step 5) created S3 bucket.
 
 For example, bucket="851725374757-terraform-state"
 
-#### Step 9: Set/update Terraform environment variables
 
-Update ./vars/dev.conf with the newly created S3 bucket.
-
-#### Step 10: Create GitLab environment
+#### Step 9: Create GitLab environment
 
 1. Go to Operate > Environments in your project.
 2. Select "New environment."
@@ -211,7 +208,7 @@ Update ./vars/dev.conf with the newly created S3 bucket.
 
 ![environment](diagrams/gitlab_environment.png)
 
-#### Step 11: Create GitLab variable
+#### Step 10: Create GitLab variable
 
 1. Go to Settings > CI/CD > Variables in your GitLab project.
 
@@ -225,7 +222,7 @@ Update ./vars/dev.conf with the newly created S3 bucket.
 | AWS_DEFAULT_REGION | dev          | No        | Yes       | AWS default region                              |
 | AWS_PIPELINE_DEPLOY_ROLE | dev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
 
-#### Step 12: Run GitLab pipeline
+#### Step 11: Run GitLab pipeline
 
 ##### Manual execution
 
@@ -340,7 +337,6 @@ You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to
 Upon running the crawlers which are created through terraform, every environment will have 2 Athena tables. One with all the confidential data like requests/prompts and responses/completions, and another with just the metrics. Role based authorization of this data is beyond the scope of this offerring. If required LakeFormation with LF tags is what is recommended. 
 Below are some examples of queries that are possible with the data persisted in S3 through Kinesis Firehose:
 
-
 Run this if Crawler is not scheduled:
 ![MsckRepair](diagrams/MSCKRepairMetricsTable.png)
 
@@ -352,6 +348,14 @@ To Browse persisted data:
 
 
 
+## Troubleshooting Schema Evolution issues
+In dev environments, deletion of older partitions is also an option which is rarely acceptable in production environments. 
+By default Kinesis writes data out as json which is not ideal for schema evolution. If you encounter an issue where the table definition changed overtime and you encounter errors as below:
+
+```HIVE_PARTITION_SCHEMA_MISMATCH: There is a mismatch between the table and partition schemas. The types are incompatible and cannot be coerced. The column 'promptokens' in table 'genai-gateway_dev_db.genai_gateway_all_data_confidential_dev_firehose' is declared as type 'int', but partition 'trn_dt=20240812/app_id=admin' declared column 'streaming' as type 'boolean'.```
+
+Use the workaround technique provided in ![Troubleshooting/Workaround.sql](troubleshooting/SchemaEvolution/Workaround.sql)
+
 ## NEXT STEPS
 * Add API route for automated access token generation
 * Add rate limiting functionality 
@@ -360,6 +364,7 @@ To Browse persisted data:
 * Setup Event based crawling on incoming data for Glue crawlers to avoid recrawling all the data everytime the crawler runs
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
 * Currently terraform/crawlers.tf has a bracket permission for glue_role_policy. This needs to be narrowed.
+* Use firehose file output formats to be parquet which supports schema evolution natively
 
 
 
