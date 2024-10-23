@@ -346,7 +346,8 @@ For usage calculations:
 To Browse persisted data:
 ![BrowsePersistedData](diagrams/MonthlyTransactions.png)
 
-
+It is also possible to use queries like below (Note: It generally works for > and < operations. Convert to date format for more complex date operations)
+```select * from genai_gateway_all_data_confidential_dev_firehose_new where cast(dt as bigint) > 20241001```
 
 ## Troubleshooting Schema Evolution issues
 In dev environments, deletion of older partitions is also an option which is rarely acceptable in production environments. 
