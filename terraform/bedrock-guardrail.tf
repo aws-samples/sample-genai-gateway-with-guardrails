@@ -3,7 +3,7 @@ locals {
   restriction_suffix  = ["high", "medium", "low"]
   ioguardrail_prefix  = "guardrails-gateway"
   piiguardrail_prefix = "piiguardrails-gateway"
-  secrets_type        = ["guardrail", "piiguardrail"]
+  parameter_type      = ["guardrail", "piiguardrail"]
 }
 
 # create io guardrail with different configuration policies
@@ -75,34 +75,29 @@ locals {
   piiguardrail_arns = awscc_bedrock_guardrail.piigateway_guardrail[*].id
 }
 
-# create secrets manager entry for I/O guardrails:
+# create ssm parameter store entry for I/O guardrails:
 
-resource "aws_secretsmanager_secret" "gateway_guardrailid_secret" {
-  count       = length(local.secrets_type)
-  name        = local.secrets_type[count.index]
-  description = "This secret has bedrock ${local.secrets_type[count.index]} id for genai gateway"
+resource "aws_ssm_parameter" "gateway_ioguardrailid_param" {
+  count       = length(local.ioguardrail_arns)
+  name        = "/app/genai/gateway/${local.parameter_type[0]}-${local.restriction_suffix[count.index]}"
+  description = "This parameter has amazon bedrock guardrails id for ${local.parameter_type[0]}-${local.restriction_suffix[count.index]}"
+  type        = "String"
+  overwrite   = true
+  tier        = "Standard"
+  value       = local.ioguardrail_arns[count.index]
 }
 
-# add secret values based on I/O and pii guardrail type:
+# create ssm parameter store entry for I/O guardrails:
 
-resource "aws_secretsmanager_secret_version" "gateway_ioguardrailid_secret_val" {
-  secret_id = aws_secretsmanager_secret.gateway_guardrailid_secret[0].id
-  secret_string = jsonencode(
-    {
-      for id in local.ioguardrail_arns : local.restriction_suffix[index(local.ioguardrail_arns, id)] => id
-    }
-  )
+resource "aws_ssm_parameter" "gateway_piiguardrailid_param" {
+  count       = length(local.piiguardrail_arns)
+  name        = "/app/genai/gateway/${local.parameter_type[1]}-${local.restriction_suffix[count.index]}"
+  description = "This parameter has amazon bedrock guardrails id for ${local.parameter_type[1]}-${local.restriction_suffix[count.index]}"
+  type        = "String"
+  overwrite   = true
+  tier        = "Standard"
+  value       = local.piiguardrail_arns[count.index]
 }
-
-resource "aws_secretsmanager_secret_version" "gateway_piiguardrailid_secret_val" {
-  secret_id = aws_secretsmanager_secret.gateway_guardrailid_secret[1].id
-  secret_string = jsonencode(
-    {
-      for id in local.piiguardrail_arns : local.restriction_suffix[index(local.piiguardrail_arns, id)] => id
-    }
-  )
-}
-
 
 # create pii guardrail version
 resource "awscc_bedrock_guardrail_version" "piiguardrail_version" {
