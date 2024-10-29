@@ -297,21 +297,35 @@ class OpenAIGenerator:
             guardrail_stregth = request_body.get('guardrail_strength', 'high')
        
             guardrail_ssm_name = f'/app/genai/gateway/guardrail-{guardrail_stregth}'
+            guardrailpii_ssm_name = f'/app/genai/gateway/piiguardrail-{guardrail_stregth}'
             
             guardrail_id = (await get_paramstore_entry(param_name=guardrail_ssm_name))['Parameter']['Value']
+            guardailpii_id = (await get_paramstore_entry(param_name=guardrailpii_ssm_name))['Parameter']['Value']
 
-            meta_dict['guardrail_id']=[guardrail_id]
+            meta_dict['guardrail_id']=[guardrail_id,guardailpii_id]
 
             guardrail_version = await get_guardrail_latest_version(guardrail_id=guardrail_id)
-            guardaril = ApplyGuardrail(prompt= messages_str,
+            guardrailpii_version = await get_guardrail_latest_version(guardrail_id=guardailpii_id)
+            
+            
+            pii_guardrail = ApplyGuardrail(prompt= messages_str,
                                         provider ='azure-openai',
-                                        guardrail_id=guardrail_id,
-                                        guardrail_version= guardrail_version)
-            org_content, mod_content, request_blocked_flag = await guardaril.clean_assessment(source='input')
-            guardrail_assessment = mod_content['assessments']
+                                        guardrail_id=guardailpii_id,
+                                        guardrail_version= guardrailpii_version)
+            org_content_pii, mod_content_pii, request_blocked_flag = await pii_guardrail.clean_assessment(source='output')
+            guardrail_assessment = mod_content_pii['assessments']
+            meta_dict["guardrail_action"] = list((mod_content_pii['assessments'][0]).keys())
+            
             if request_blocked_flag:
                 guardrail_blocked_mesages= mod_content['outputs'][0]['text']
             else:
+
+                input_guardrail = ApplyGuardrail(
+                                prompt= mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii,
+                                provider ='azure-openai',
+                                guardrail_id=guardrail_id,
+                                guardrail_version= guardrail_version)
+                org_content, mod_content, request_blocked_flag = await pii_guardrail.clean_assessment(source='output')
                 messages = ast.literal_eval(
                     (mod_content['outputs'][0]['text']) if mod_content['outputs']!=[] else org_content
                 )
