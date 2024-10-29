@@ -25,7 +25,7 @@ MODEL_TO_TEST = "anthropic.claude-3-sonnet-20240229-v1:0"
 #MODEL_TO_TEST = "anthropic.claude-3-opus-20240229-v1:0"  --- Not available
 
 
-user_prompt = "Compare EV and ICE cars."
+user_prompt = "What is EV?"
 system_prompt = "You are a car expert."
 number_of_tests = 1
 
@@ -79,13 +79,13 @@ def generate_payload(request_number):
     request_datetime = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S%z")
     print(f"{request_number}: Request id {request_id} generated")
     payload = get_prompt()
-    apicontext = "chatcompletions" if (route == "streamprocess") else "embeddings"
+    apicontext = "chatcompletions" if ("process" in route) else "embeddings"
     print(f"Sending request {payload} to {MODEL_TO_TEST} endpoint {url}") 
     gw_request = {
         "requestid": request_id,
         "requestdatetime": request_datetime,
         "appid": appid,
-        "userid": "sunita",
+        "userid": "krishgk",
         "costcenter": "proserve",
         "provider": "amazon-bedrock",
         "apicontext": apicontext,
@@ -99,7 +99,8 @@ def generate_payload(request_number):
     return gw_request
 
 async def get_event():
-   gateway_headers = {'appid':appid, 'apitoken':apitoken}  
+   gateway_headers = {'appid':appid, 'apitoken':apitoken}
+   print(gateway_headers)
    conn = aiohttp.TCPConnector(limit=0, ttl_dns_cache=300, ssl=False)
    async with aiohttp.ClientSession(connector=conn, trust_env=True) as session:
        for i in range(number_of_tests):
