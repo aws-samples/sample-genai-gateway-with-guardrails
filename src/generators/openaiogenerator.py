@@ -310,7 +310,7 @@ class OpenAIGenerator:
             org_content, mod_content, request_blocked_flag = await guardaril.clean_assessment(source='input')
             guardrail_assessment = mod_content['assessments']
             if request_blocked_flag:
-                guardrail_blocked_mesages= mode_content['outputs'][0]['text']
+                guardrail_blocked_mesages= mod_content['outputs'][0]['text']
             else:
                 messages = ast.literal_eval(
                     (mod_content['outputs'][0]['text']) if mod_content['outputs']!=[] else org_content
