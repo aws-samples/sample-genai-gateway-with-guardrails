@@ -1,7 +1,7 @@
 import os
 import json
 from datetime import datetime, timezone
-from typing import Any, Optional, Union
+from typing import Any, Optional, Union, Dict
 from copy import deepcopy
 from src.utils.payloadprocessor import PayloadProcessor
 from src.utils.payloadschema import Payload
@@ -39,13 +39,14 @@ class BedrockGenerator:
         mode = "non-stream"
         Glogger.log(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         enable_guardrail = request_body.get('enable_guardrail', True) # guardail should be enabled by default
-        bedrock_model = request_body.get('model')
+        self.bedrock_model = request_body.get('model')
         request_blocked_flag = False
         guardrail_assessment = None
         if enable_guardrail:
             # create copy of request body as guardrailed_request_body:
             guardrailed_request_body = deepcopy(request_body)
             messages, content = await self._parse_request_body(guardrailed_request_body)
+            Glogger.log(f"LAYER: GENERATORS: for request {request_id} - messages={messages} content={content}")
             # get character length of input prompt:
             input_prompt_char_len = len(content)
             meta_dict["promptlength"] = input_prompt_char_len
@@ -53,8 +54,13 @@ class BedrockGenerator:
             guardrail_strength = request_body.get('guardrail_strength', 'high') # default strength is high
             ioguardrail_ssm_param_name = f"/app/genai/gateway/guardrail-{guardrail_strength}"
             piiguardrail_ssm_param_name = f"/app/genai/gateway/piiguardrail-{guardrail_strength}"
-            ioguardrail_id = (await get_paramstore_entry(param_name=ioguardrail_ssm_param_name))['Parameter']['Value']
-            piiguardrail_id = (await get_paramstore_entry(param_name=piiguardrail_ssm_param_name))['Parameter']['Value']
+            Glogger.log(f"LAYER: GENERATORS: Guardrail strength for request {request_id} is {guardrail_strength}")
+            Glogger.log(f"LAYER: GENERATORS: Guardrail IO SSM param name for request {request_id} is {ioguardrail_ssm_param_name}")
+            Glogger.log(f"LAYER: GENERATORS: Guardrail PII SSM param name for request {request_id} is {piiguardrail_ssm_param_name}")
+            ioguardrail_id = ((await get_paramstore_entry(param_name=ioguardrail_ssm_param_name))['Parameter']['Value']).split('/')[-1]
+            piiguardrail_id = ((await get_paramstore_entry(param_name=piiguardrail_ssm_param_name))['Parameter']['Value']).split('/')[-1]
+            Glogger.log(f"LAYER: GENERATORS: Guardrail IO ID for request {request_id} is {ioguardrail_id}")
+            Glogger.log(f"LAYER: GENERATORS: Guardrail PII ID for request {request_id} is {piiguardrail_id}")
             meta_dict["guardrail_ids"] = [ioguardrail_id, piiguardrail_id]
             # get the latest guardrail version:
             ioguardrail_version = await get_guardrail_latest_version(ioguardrail_id)
@@ -71,14 +77,14 @@ class BedrockGenerator:
                 guardrail_blocked_message = mod_content["outputs"][0]["text"]
             else:
                 # de-sensitize the prompt before invoking LLM:
-                if bedrock_model.startswith("anthropic.claude-3"):
+                if self.bedrock_model.startswith("anthropic.claude-3"):
                     messages.update({"content": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                elif bedrock_model.startswith("anthropic.claude-v2") or bedrock_model.startswith("meta.llama"):
+                elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
                     messages.update({"prompt": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                elif bedrock_model.startswith("amazon.titan-text") or bedrock_model.startswith("amazon.titan-embed"):
+                elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
                     messages.update({"inputText": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
                 else:
-                    raise Exception(f"Unsupported model: {bedrock_model}")
+                    raise ValueError(f"Unsupported model: {self.bedrock_model}")
                 
                 # pass guardrailed request to LLM:
                 response_headers, output = await bedrock_client.invoke_bedrock(guardrailed_request_body, request_id, transaction_id)
@@ -127,7 +133,7 @@ class BedrockGenerator:
         mode = "stream"
         Glogger.log(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         enable_guardrail = request_body.get('enable_guardrail', True) # guardail should be enabled by default
-        bedrock_model = request_body.get('model')
+        self.bedrock_model = request_body.get('model')
         request_blocked_flag = False
         guardrail_assessment = None
         if enable_guardrail:
@@ -159,14 +165,14 @@ class BedrockGenerator:
                 guardrail_blocked_message = mod_content["outputs"][0]["text"]
             else:
                 # de-sensitize the prompt before invoking LLM:
-                if bedrock_model.startswith("anthropic.claude-3"):
+                if self.bedrock_model.startswith("anthropic.claude-3"):
                     messages.update({"content": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                elif bedrock_model.startswith("anthropic.claude-v2") or bedrock_model.startswith("meta.llama"):
+                elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
                     messages.update({"prompt": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                elif bedrock_model.startswith("amazon.titan-text") or bedrock_model.startswith("amazon.titan-embed"):
+                elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
                     messages.update({"inputText": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
                 else:
-                    raise Exception(f"Unsupported model: {bedrock_model}")
+                    raise ValueError(f"Unsupported model: {self.bedrock_model}")
                 
                 # pass guardrailed request to LLM:
                 output_stream = bedrock_client.invoke_bedrock_stream(guardrailed_request_body, request_id, transaction_id)
@@ -245,4 +251,32 @@ class BedrockGenerator:
         meta_dict.pop("guardrailed_request_body", None)
         persist_dict['requestbody'] = json.dumps(request_body)
         persist_dict['responsebody'] = json.dumps(response_body)
-        await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)    
+        await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
+
+    async def _parse_request_body(self,
+                                  request_body: Dict[str, Any]) -> Union[Dict, str]:
+        """
+        method to parse the request body
+        and return messages and content
+
+        Args:
+            request_body (Dict[str, Any]): 
+            input request body
+        Returns:
+            Union[Dict, str]: messages and content
+        """
+        
+        
+        if self.bedrock_model.startswith("anthropic.claude-3"):
+            messages=request_body.get('body')['messages'][-1]
+            content = messages.get('content')
+        elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
+            messages=request_body.get('body')
+            content = messages.get('prompt')
+        elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
+            messages=request_body.get('body')
+            content = messages.get('inputText')
+        else:
+            raise ValueError(f"Unsupported model: {self.bedrock_model}")
+        
+        return messages, content
