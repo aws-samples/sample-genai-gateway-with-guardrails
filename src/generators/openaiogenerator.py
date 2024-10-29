@@ -295,19 +295,20 @@ class OpenAIGenerator:
             input_prompt_char_len = len(messages_str)
             meta_dict['promptlength'] = input_prompt_char_len
             guardrail_stregth = request_body.get('guardrail_strength', 'high')
-            #TODO:
-            #guardrail_ssm_name = ''
-            #guardrail_id = json.loads((await get_parameter_entry(param_name=guardrail_ssm_param_name))['Parameter']['Value'])['id']
-            guardrail_id = "ubkyzg3di8qe"
-            meta_dict['guardrail_id']=guardrail_id
+       
+            guardrail_ssm_name = f'/app/genai/gateway/guardrail-{guardrail_stregth}'
+            
+            guardrail_id = (await get_paramstore_entry(param_name=guardrail_ssm_name))['Parameter']['Value']
+
+            meta_dict['guardrail_id']=[guardrail_id]
 
             guardrail_version = await get_guardrail_latest_version(guardrail_id=guardrail_id)
-            guardaril = ApplyGuardrail(prompt= messagse_str,
+            guardaril = ApplyGuardrail(prompt= messages_str,
                                         provider ='azure-openai',
                                         guardrail_id=guardrail_id,
-                                        guardrail_Version= guardrail_version)
+                                        guardrail_version= guardrail_version)
             org_content, mod_content, request_blocked_flag = await guardaril.clean_assessment(source='input')
-            guardrail_assessment = mod_content['assessment']
+            guardrail_assessment = mod_content['assessments']
             if request_blocked_flag:
                 guardrail_blocked_mesages= mode_content['outputs'][0]['text']
             else:
