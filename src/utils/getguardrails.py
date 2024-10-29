@@ -6,7 +6,7 @@ from typing import Optional
 from src.controllers.gatewayconfig import GatewayConfig
 
 
-def get_secret_value(secret_id: str) -> str:
+async def get_secret_value(secret_id: str) -> str:
     """
     Function to retrieve secret value from AWS Secrets Manager
 
@@ -29,7 +29,7 @@ def get_secret_value(secret_id: str) -> str:
             logging.error(f"Error retrieving secret: {err}")
 
 
-def get_guardrailid(secret_id: str,  strength: Optional[str] = 'high') -> str:
+async def get_guardrailid(secret_id: str,  strength: Optional[str] = 'high') -> str:
     """
     Function to get guardrail id using secret_id
 
@@ -77,7 +77,7 @@ supported_models_for_guardrail = {
 }
 
 
-def check_model_guardrail_compatibility(model_id: str) -> bool:
+async def check_model_guardrail_compatibility(model_id: str) -> bool:
     """
     function to check model guardrail compatibility
 
@@ -90,3 +90,36 @@ def check_model_guardrail_compatibility(model_id: str) -> bool:
                     otherwise returns false
     """
     return model_id in supported_models_for_guardrail
+
+
+async def get_guardrail_latest_version(guardrail_id: str) -> str:
+    """
+    Function to get the latest version of a guardrail from Amazon Bedrock
+
+    Args:
+        guardrail_id (str): The identifier of the guardrail
+
+    Returns:
+        str: The latest version of the guardrail, or None if an error occurs
+    """
+    try:
+        bedrock_client = boto3.client(
+            "bedrock", 
+            region_name=GatewayConfig.get("deployment_region")
+        )
+        
+        guardrails = bedrock_client.list_guardrails(guardrailIdentifier=guardrail_id)
+
+        latest_version = max(
+            [
+                0 if guardrail["version"] == "DRAFT" else int(guardrail["version"])
+                for guardrail in guardrails["guardrails"]
+            ]
+        )
+    
+    except botocore.exceptions.ClientError as err:
+        if err.response['Error']['Code'] == 'ResourceNotFoundException':
+            logging.error(f"The requested guardrail {guardrail_id} was not found!")
+        else:
+            logging.error(f"Error retrieving guardrail version: {err}")
+    return "DRAFT" if latest_version == 0 else str(latest_version)

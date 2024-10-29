@@ -88,7 +88,7 @@ class ApplyGuardrail:
     self.blocked_content_flag: bool=False
     assert self.source in ['INPUT', 'OUTPUT'], f"source can be either INPUT or OUTPUT. (source) was provided!"
     guardrail_resp=self._apply_guardrail()
-    if guardrail_resp['action ']== 'NONE':
+    if guardrail_resp['action']== 'NONE':
       return self.prompt, guardrail_resp, self.blocked_content_flag
     else:
       # in case of intervention return the reason:
