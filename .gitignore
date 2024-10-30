@@ -9,3 +9,5 @@ __pycache__/
 env.env
 .vscode
 .env
+# test files
+example*.json
