@@ -49,10 +49,7 @@ class ApplyGuardrail:
             guardrailIdentifier=self.guardrail_id,
             guardrailVersion=self.guardrail_version,
             source=self.source,
-            content=[{"text":{
-                        "text": self.prompt}
-                      }
-                    ]
+            content=[{"text": {"text": self.prompt}}],
         )
 
     async def remove_sensitive_info(self, piiEntities: list[dict]) -> list[dict]:
