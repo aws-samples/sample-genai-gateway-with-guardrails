@@ -1,7 +1,7 @@
 import os
 import json
 from datetime import datetime, timezone
-from typing import Any, Optional, Union, Dict
+from typing import Any, Optional, Union, Dict, List
 from copy import deepcopy
 from src.utils.payloadprocessor import PayloadProcessor
 from src.utils.payloadschema import Payload
@@ -54,9 +54,6 @@ class BedrockGenerator:
             guardrail_strength = request_body.get('guardrail_strength', 'high') # default strength is high
             ioguardrail_ssm_param_name = f"/app/genai/gateway/guardrail-{guardrail_strength}"
             piiguardrail_ssm_param_name = f"/app/genai/gateway/piiguardrail-{guardrail_strength}"
-            Glogger.log(f"LAYER: GENERATORS: Guardrail strength for request {request_id} is {guardrail_strength}")
-            Glogger.log(f"LAYER: GENERATORS: Guardrail IO SSM param name for request {request_id} is {ioguardrail_ssm_param_name}")
-            Glogger.log(f"LAYER: GENERATORS: Guardrail PII SSM param name for request {request_id} is {piiguardrail_ssm_param_name}")
             ioguardrail_id = ((await get_paramstore_entry(param_name=ioguardrail_ssm_param_name))['Parameter']['Value']).split('/')[-1]
             piiguardrail_id = ((await get_paramstore_entry(param_name=piiguardrail_ssm_param_name))['Parameter']['Value']).split('/')[-1]
             Glogger.log(f"LAYER: GENERATORS: Guardrail IO ID for request {request_id} is {ioguardrail_id}")
@@ -67,14 +64,14 @@ class BedrockGenerator:
             piiguardrail_version = await get_guardrail_latest_version(piiguardrail_id)
 
             apply_piiguardrail = ApplyGuardrail(prompt=content, provider='amazon-bedrock', guardrail_id=piiguardrail_id, guardrail_version=piiguardrail_version)
-            org_content, mod_content, request_blocked_flag = await apply_piiguardrail.clean_assessment(source='OUTPUT') # currently guardrail evaluates sensitive info only on OUTPUT source.
+            org_content_pii, mod_content_pii, request_blocked_flag = await apply_piiguardrail.clean_assessment(source='OUTPUT') # currently guardrail evaluates sensitive info only on OUTPUT source.
             
             if not request_blocked_flag:
-                apply_ioguardrail = ApplyGuardrail(prompt=mod_content, provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
+                apply_ioguardrail = ApplyGuardrail(prompt=(mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii), provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
                 org_content, mod_content, request_blocked_flag = await apply_ioguardrail.clean_assessment(source='INPUT')
 
             if request_blocked_flag:
-                guardrail_blocked_message = mod_content["outputs"][0]["text"]
+                guardrail_blocked_message = json.dumps(mod_content) #mod_content["outputs"][0]["text"]
             else:
                 # de-sensitize the prompt before invoking LLM:
                 if self.bedrock_model.startswith("anthropic.claude-3"):
@@ -104,7 +101,7 @@ class BedrockGenerator:
             Glogger.log(f"LAYER: GENERATORS: Completed non-streaming request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         else:
             response_headers = {}
-            output = [guardrail_blocked_message]
+            output = guardrail_blocked_message
             response = meta_dict.copy()
             response['responsebody'] = output
             response.pop("s3filekey", None)
@@ -155,14 +152,14 @@ class BedrockGenerator:
             piiguardrail_version = await get_guardrail_latest_version(piiguardrail_id)
 
             apply_piiguardrail = ApplyGuardrail(prompt=content, provider='amazon-bedrock', guardrail_id=piiguardrail_id, guardrail_version=piiguardrail_version)
-            org_content, mod_content, request_blocked_flag = await apply_piiguardrail.clean_assessment(source='OUTPUT') # currently guardrail evaluates sensitive info only on OUTPUT source.
+            org_content_pii, mod_content_pii, request_blocked_flag = await apply_piiguardrail.clean_assessment(source='OUTPUT') # currently guardrail evaluates sensitive info only on OUTPUT source.
             
             if not request_blocked_flag:
-                apply_ioguardrail = ApplyGuardrail(prompt=mod_content, provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
+                apply_ioguardrail = ApplyGuardrail(prompt=(mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii), provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
                 org_content, mod_content, request_blocked_flag = await apply_ioguardrail.clean_assessment(source='INPUT')
 
             if request_blocked_flag:
-                guardrail_blocked_message = mod_content["outputs"][0]["text"]
+                guardrail_blocked_message = json.dumps(mod_content)
             else:
                 # de-sensitize the prompt before invoking LLM:
                 if self.bedrock_model.startswith("anthropic.claude-3"):
@@ -205,7 +202,8 @@ class BedrockGenerator:
                                         response_list,
                                         meta_dict,
                                         transaction_start_time,
-                                        mode
+                                        mode,
+                                        guardrail_assessment
                                         )   
         
         
@@ -215,7 +213,8 @@ class BedrockGenerator:
                                    response_body: Union[list, dict],
                                    meta_dict: dict,
                                    transaction_start_time: datetime,
-                                   mode: str):
+                                   mode: str,
+                                   guardrail_assessment: List[Dict[str, Any]]):
         """
         Publishes the response to the response topic
 
@@ -225,6 +224,7 @@ class BedrockGenerator:
         :param meta_dict: The metadata dictionary
         :param transaction_start_time: The start time of the transaction
         :param mode: The mode of the request (non-streaming or streaming)
+        :param guardrail_assessment: The guardrail assessment
         """
         prompt_tokens=0
         completion_tokens=0
@@ -251,6 +251,7 @@ class BedrockGenerator:
         meta_dict.pop("guardrailed_request_body", None)
         persist_dict['requestbody'] = json.dumps(request_body)
         persist_dict['responsebody'] = json.dumps(response_body)
+        persist_dict['guardrail_assessment'] = guardrail_assessment
         await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
 
     async def _parse_request_body(self,
