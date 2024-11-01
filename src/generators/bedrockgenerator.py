@@ -3,6 +3,7 @@ import json
 from datetime import datetime, timezone
 from typing import Any, Optional, Union, Dict, List
 from copy import deepcopy
+import ast
 from src.utils.payloadprocessor import PayloadProcessor
 from src.utils.payloadschema import Payload
 from src.utils.tokenscalculator import TokensCalculator
@@ -45,10 +46,12 @@ class BedrockGenerator:
         if enable_guardrail:
             # create copy of request body as guardrailed_request_body:
             guardrailed_request_body = deepcopy(request_body)
-            messages, content = await self._parse_request_body(guardrailed_request_body)
-            Glogger.log(f"LAYER: GENERATORS: for request {request_id} - messages={messages} content={content}")
+            body, messages = await self._parse_request_body(guardrailed_request_body)
+            # convert messages to str:
+            message_str = str(messages)
+            
             # get character length of input prompt:
-            input_prompt_char_len = len(content)
+            input_prompt_char_len = len(message_str)
             meta_dict["promptlength"] = input_prompt_char_len
             # get guardrail strength from request:
             guardrail_strength = request_body.get('guardrail_strength', 'high') # default strength is high
@@ -63,28 +66,42 @@ class BedrockGenerator:
             ioguardrail_version = await get_guardrail_latest_version(ioguardrail_id)
             piiguardrail_version = await get_guardrail_latest_version(piiguardrail_id)
 
-            apply_piiguardrail = ApplyGuardrail(prompt=content, provider='amazon-bedrock', guardrail_id=piiguardrail_id, guardrail_version=piiguardrail_version)
+            apply_piiguardrail = ApplyGuardrail(prompt=message_str, provider='amazon-bedrock', guardrail_id=piiguardrail_id, guardrail_version=piiguardrail_version)
             org_content_pii, mod_content_pii, request_blocked_flag = await apply_piiguardrail.clean_assessment(source='OUTPUT') # currently guardrail evaluates sensitive info only on OUTPUT source.
-            
-            if not request_blocked_flag:
-                apply_ioguardrail = ApplyGuardrail(prompt=(mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii), provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
-                org_content, mod_content, request_blocked_flag = await apply_ioguardrail.clean_assessment(source='INPUT')
 
+            # create assessment details and add action to meta_dict:
+            guardrail_assessment = mod_content_pii["assessments"]
+            meta_dict["guardrail_action"] = list((mod_content_pii["assessments"][0]).keys())
+            
+            
             if request_blocked_flag:
                 guardrail_blocked_message = json.dumps(mod_content) #mod_content["outputs"][0]["text"]
             else:
-                # de-sensitize the prompt before invoking LLM:
-                if self.bedrock_model.startswith("anthropic.claude-3"):
-                    messages.update({"content": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
-                    messages.update({"prompt": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
-                    messages.update({"inputText": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                else:
-                    raise ValueError(f"Unsupported model: {self.bedrock_model}")
+                # apply other guardrail filters:
+                apply_ioguardrail = ApplyGuardrail(prompt=(mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii), provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
+                org_content, mod_content, request_blocked_flag = await apply_ioguardrail.clean_assessment(source='INPUT')
+                # add assessments:
+                guardrail_assessment.extend(mod_content["assessments"])
+                meta_dict["guardrail_action"].extend(list((mod_content["assessments"][0]).keys()))
+
+                if not request_blocked_flag:
+                    # de-sensitize the prompt before invoking LLM:
+                    if self.bedrock_model.startswith("anthropic.claude-3"):
+                        messages = ast.literal_eval(mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
+                        body.update({"messages": messages})
+                    elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
+                        messages = (mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
+                        body.update({"prompt": messages})
+                    elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
+                        messages = (mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
+                        body.update({"inputText": messages})
+                    else:
+                        raise ValueError(f"Unsupported model: {self.bedrock_model}")
                 
-                # pass guardrailed request to LLM:
-                response_headers, output = await bedrock_client.invoke_bedrock(guardrailed_request_body, request_id, transaction_id)
+                    # pass guardrailed request to LLM:
+                    response_headers, output = await bedrock_client.invoke_bedrock(guardrailed_request_body, request_id, transaction_id)
+                else:
+                    guardrail_blocked_message = json.dumps(mod_content) #mod_content["outputs"][0]["text"]
 
             guardrail_assessment = mod_content["assessments"]
             meta_dict["guadrail_action"] = list((mod_content["assessments"][0]).keys())
@@ -136,9 +153,10 @@ class BedrockGenerator:
         if enable_guardrail:
             # create copy of request body as guardrailed_request_body:
             guardrailed_request_body = deepcopy(request_body)
-            messages, content = await self._parse_request_body(guardrailed_request_body)
+            body, messages = await self._parse_request_body(guardrailed_request_body)
+            messages_str=str(messages)
             # get character length of input prompt:
-            input_prompt_char_len = len(content)
+            input_prompt_char_len = len(messages_str)
             meta_dict["promptlength"] = input_prompt_char_len
             # get guardrail strength from request:
             guardrail_strength = request_body.get('guardrail_strength', 'high') # default strength is high
@@ -151,30 +169,39 @@ class BedrockGenerator:
             ioguardrail_version = await get_guardrail_latest_version(ioguardrail_id)
             piiguardrail_version = await get_guardrail_latest_version(piiguardrail_id)
 
-            apply_piiguardrail = ApplyGuardrail(prompt=content, provider='amazon-bedrock', guardrail_id=piiguardrail_id, guardrail_version=piiguardrail_version)
+            apply_piiguardrail = ApplyGuardrail(prompt=messages_str, provider='amazon-bedrock', guardrail_id=piiguardrail_id, guardrail_version=piiguardrail_version)
             org_content_pii, mod_content_pii, request_blocked_flag = await apply_piiguardrail.clean_assessment(source='OUTPUT') # currently guardrail evaluates sensitive info only on OUTPUT source.
-            
-            if not request_blocked_flag:
-                apply_ioguardrail = ApplyGuardrail(prompt=(mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii), provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
-                org_content, mod_content, request_blocked_flag = await apply_ioguardrail.clean_assessment(source='INPUT')
+
+            # create assessment details and add action to metadict:
+            guardrail_assessment = mod_content_pii["assessments"]
+            meta_dict["guardrail_action"] = list((mod_content_pii["assessments"][0]).keys())
 
             if request_blocked_flag:
                 guardrail_blocked_message = json.dumps(mod_content)
             else:
-                # de-sensitize the prompt before invoking LLM:
-                if self.bedrock_model.startswith("anthropic.claude-3"):
-                    messages.update({"content": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
-                    messages.update({"prompt": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
-                    messages.update({"inputText": mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else content})
-                else:
-                    raise ValueError(f"Unsupported model: {self.bedrock_model}")
+                # check for other filers on the request:
+                apply_ioguardrail = ApplyGuardrail(prompt=(mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii), provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
+                org_content, mod_content, request_blocked_flag = await apply_ioguardrail.clean_assessment(source='INPUT')
                 
-                # pass guardrailed request to LLM:
-                output_stream = bedrock_client.invoke_bedrock_stream(guardrailed_request_body, request_id, transaction_id)
-                guardrail_assessment = mod_content["assessments"]
-                meta_dict["guadrail_action"] = list((mod_content["assessments"][0]).keys())
+                if not request_blocked_flag:
+                    # de-sensitize the prompt before invoking LLM:
+                    if self.bedrock_model.startswith("anthropic.claude-3"):
+                        messages=ast.literal_eval(mod_content["outputs"][0]["text"] if mod_content["outputs"]!=[] else org_content)
+                        body.update({"messages": messages})
+                    elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
+                        messages = (mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
+                        body.update({"prompt": messages})
+                    elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
+                        messages = (mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
+                        body.update({"inputText": messages})
+                    else:
+                        raise ValueError(f"Unsupported model: {self.bedrock_model}")
+                    # pass guardrailed request to LLM:
+                    output_stream = bedrock_client.invoke_bedrock_stream(guardrailed_request_body, request_id, transaction_id)
+                else:
+                    guardrail_blocked_message = json.dumps(mod_content)
+                guardrail_assessment.extend(mod_content["assessments"])
+                meta_dict["guardrail_action"].extend(list((mod_content["assessments"][0]).keys()))
                 meta_dict["guardrailed_request_body"] = guardrailed_request_body
         else:
             output_stream = bedrock_client.invoke_bedrock_stream(request_body, request_id, transaction_id)
@@ -255,7 +282,7 @@ class BedrockGenerator:
         await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
 
     async def _parse_request_body(self,
-                                  request_body: Dict[str, Any]) -> Union[Dict, str]:
+                                  request_body: Dict[str, Any]) -> Union[Dict, Any]:
         """
         method to parse the request body
         and return messages and content
@@ -264,20 +291,20 @@ class BedrockGenerator:
             request_body (Dict[str, Any]): 
             input request body
         Returns:
-            Union[Dict, str]: messages and content
+            Union[Dict, Any]: body and messages
         """
         
-        
+        # get the request body:
+        body = request_body.get('body')
+
+        # check the model to get messages/prompt/inputText:
         if self.bedrock_model.startswith("anthropic.claude-3"):
-            messages=request_body.get('body')['messages'][-1]
-            content = messages.get('content')
+            messages=body.get('messages')
         elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
-            messages=request_body.get('body')
-            content = messages.get('prompt')
+            messages=body.get('prompt')
         elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
-            messages=request_body.get('body')
-            content = messages.get('inputText')
+            messages=body.get('inputText')
         else:
             raise ValueError(f"Unsupported model: {self.bedrock_model}")
         
-        return messages, content
+        return body, messages

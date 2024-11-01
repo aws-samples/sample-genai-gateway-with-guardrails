@@ -26,11 +26,11 @@ class TokensCalculator:
             #For Bedrock stream, the last response chunk contains invocation metrics
             output = response_list[len(response_list) - 1] 
             metric = json.loads(output)
-            # for blocked message the request doesn't reach model invocation:
+            # for blocked message the request doesn't reach model invocation so returning None for prompt and completion tokens:
             if 'amazon-bedrock-invocationMetrics' not in metric:
-                return prompt_tokens, completion_tokens
-            prompt_tokens = metric['amazon-bedrock-invocationMetrics']['inputTokenCount']
-            completion_tokens = metric['amazon-bedrock-invocationMetrics']['outputTokenCount']
+                return None, None
+            prompt_tokens += metric['amazon-bedrock-invocationMetrics']['inputTokenCount']
+            completion_tokens += metric['amazon-bedrock-invocationMetrics']['outputTokenCount']
         except IndexError as e:
             logging.error(f"LAYER: PERSISTENCE: No Tokens returned for requestid: {meta_dict['requestid']}, transactionid: {meta_dict['transactionid']}. WORKERID=[{os.getpid()}]")    
         return prompt_tokens, completion_tokens
@@ -39,9 +39,7 @@ class TokensCalculator:
         logging.info(f"LAYER: PERSISTENCE: Token calculator for Requestid: {meta_dict['requestid']}, transactionid: {meta_dict['transactionid']}. Worker ID [{os.getpid()}]")
         prompt_tokens = 0
         completion_tokens = 0
-        # for blocked message the request doesn't reach model invocation:
-        if 'x-amzn-bedrock-input-token-count' not in response_headers:
-            return prompt_tokens, completion_tokens
+        # for blocked message the request doesn't reach model invocation so no prompt_tokens and completion_tokens:
         prompt_tokens=response_headers.get('x-amzn-bedrock-input-token-count')
         # For embedding x-amzn-bedrock-output-token-count is not present in the response
         completion_tokens=response_headers.get('x-amzn-bedrock-output-token-count')
