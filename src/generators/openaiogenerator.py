@@ -21,6 +21,11 @@ if openai_tier=="demo":
 else:
     async_client = OpenAIClient()
 
+guardrail_dict = GatewayConfig.get("GuardrailConfig")
+enable_guardrail=bool(guardrail_dict.get("enable_guardrail"))
+guardrailpii_id=guardrail_dict.get("guardrailpii_id")
+guardrailother_id=guardrail_dict.get("guardrailother_id")
+
 tokens_calculator = TokensCalculator()
 concurrent_persistence = ConcurrentPersistence()
 
@@ -35,57 +40,20 @@ class OpenAIGenerator:
         transaction_id = meta_dict['transactionid']
         logging.info(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         
-        enable_guardrail = request_body.get('enable_guardrail', True)
         meta_dict['enable_guardrail'] = enable_guardrail
-        request_blocked_flat = False
-        guardrail_assessment = None
-        guardrailed_request_body = None
+        
+        guardrailed_request_body = copy.deepcopy(request_body)
+        guardrail_generator = AzureGuardrailGenerator(guardrailed_request_body, meta_dict)
+
         if enable_guardrail:
-            guardrailed_request_body = copy.deepcopy(request_body)
-            messages=guardrailed_request_body.get('messages')
-            messages_str= str(messages)
-
-            input_prompt_char_len = len(messages_str)
-            meta_dict['promptlength'] = input_prompt_char_len
-            guardrail_stregth = request_body.get('guardrail_strength', 'high')
-       
-            guardrail_ssm_name = f'/app/genai/gateway/guardrail-{guardrail_stregth}'
-            guardrailpii_ssm_name = f'/app/genai/gateway/piiguardrail-{guardrail_stregth}'
             
-            guardrail_id = (await get_paramstore_entry(param_name=guardrail_ssm_name))['Parameter']['Value']
-            guardailpii_id = (await get_paramstore_entry(param_name=guardrailpii_ssm_name))['Parameter']['Value']
-            
-            meta_dict['guardrail_id']=[guardrail_id,guardailpii_id]
+            pii_guardrailed_content, request_blocked_flag = await guardrail_generator.async_guardrail_process('pii', 'output')
+            if not request_blocked_flag:
+                guardrailed_content, request_blocked_flag = await guardrail_generator.async_guardrail_process('other', 'input', pii_guardrailed_content)
 
-            guardrail_version = await get_guardrail_latest_version(guardrail_id=guardrail_id)
-            guardrailpii_version = await get_guardrail_latest_version(guardrail_id=guardailpii_id)
-            
-            
-            pii_guardrail = ApplyGuardrail(prompt= messages_str,
-                                        provider ='azure-openai',
-                                        guardrail_id=guardailpii_id,
-                                        guardrail_version= guardrailpii_version)
-            org_content_pii, mod_content_pii, request_blocked_flag = await pii_guardrail.clean_assessment(source='output')
-            guardrail_assessment = mod_content_pii['assessments']
-            meta_dict["guardrail_action"] = list((mod_content_pii['assessments'][0]).keys())
-
-
-            if request_blocked_flag:
-                guardrail_blocked_mesages= mod_content['outputs'][0]['text']
-            else:
-
-                input_guardrail = ApplyGuardrail(
-                                prompt= mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii,
-                                provider ='azure-openai',
-                                guardrail_id=guardrail_id,
-                                guardrail_version= guardrail_version)
-                org_content, mod_content, request_blocked_flag = await pii_guardrail.clean_assessment(source='output')
-                messages = ast.literal_eval(
-                    (mod_content['outputs'][0]['text']) if mod_content['outputs']!=[] else org_content
-                )
-                guardrailed_request_body.update({'messages': messages})
-
-                output = await async_client.invoke_openai(guardrailed_request_body, request_id, transaction_id)
+                if not request_blocked_flag:
+                    guardrailed_request_body.update({'messages': ast.literal_eval(guardrailed_content)})
+                    output = await async_client.invoke_openai(guardrailed_request_body, request_id, transaction_id)  
         else:
             output = await async_client.invoke_openai(request_body, request_id, transaction_id)
 
@@ -157,17 +125,16 @@ class OpenAIGenerator:
             persist_dict = meta_dict.copy()
             persist_dict['requestbody'] = json.dumps(request_body)
             persist_dict['responsebody'] = json.dumps(response_list)
-            persist_dict['guardrail_assessment'] = guardrail_assessment
+            persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
             persist_dict['guardrailed_request_body'] = guardrailed_request_body
             
         elif request_blocked_flag:
             transaction_end_datetime = datetime.now(timezone.utc)
             processing_time = (transaction_end_datetime - transaction_start_datetime).total_seconds()
-            meta_dict['responsebody'] = guardrail_blocked_mesages
+            meta_dict['responsebody'] = guardrail_generator.guardrail_blocked_mesages
             persist_dict = meta_dict.copy()
             response_chunk=meta_dict.copy()
-
-            persist_dict['guardrail_assessment'] = guardrail_assessment
+            persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
             persist_dict['requestbody'] = json.dumps(request_body)
 
             yield  json.dumps(response_chunk)+'\n'
@@ -186,60 +153,22 @@ class OpenAIGenerator:
         logging.info(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         response = meta_dict.copy()
         
-        
-        enable_guardrail = request_body.get('enable_guardrail', True)
         meta_dict['enable_guardrail'] = enable_guardrail
-        request_blocked_flat = False
-        guardrail_assessment = None
-        guardrailed_request_body = None
+        
+        guardrailed_request_body = copy.deepcopy(request_body)
+        guardrail_generator = AzureGuardrailGenerator(guardrailed_request_body, meta_dict)
+
         if enable_guardrail:
-            guardrailed_request_body = copy.deepcopy(request_body)
-            messages=guardrailed_request_body.get('messages')
-            messages_str= str(messages)
-
-            input_prompt_char_len = len(messages_str)
-            meta_dict['promptlength'] = input_prompt_char_len
-            guardrail_stregth = request_body.get('guardrail_strength', 'high')
-       
-            guardrail_ssm_name = f'/app/genai/gateway/guardrail-{guardrail_stregth}'
-            guardrailpii_ssm_name = f'/app/genai/gateway/piiguardrail-{guardrail_stregth}'
             
-            guardrail_id = (await get_paramstore_entry(param_name=guardrail_ssm_name))['Parameter']['Value']
-            guardailpii_id = (await get_paramstore_entry(param_name=guardrailpii_ssm_name))['Parameter']['Value']
+            pii_guardrailed_content, request_blocked_flag = await guardrail_generator.async_guardrail_process('pii', 'output')
+            if not request_blocked_flag:
+                guardrailed_content, request_blocked_flag = await guardrail_generator.async_guardrail_process('other', 'input', pii_guardrailed_content)
 
-            meta_dict['guardrail_id']=[guardrail_id,guardailpii_id]
-
-            guardrail_version = await get_guardrail_latest_version(guardrail_id=guardrail_id)
-            guardrailpii_version = await get_guardrail_latest_version(guardrail_id=guardailpii_id)
-            
-            
-            pii_guardrail = ApplyGuardrail(prompt= messages_str,
-                                        provider ='azure-openai',
-                                        guardrail_id=guardailpii_id,
-                                        guardrail_version= guardrailpii_version)
-            org_content_pii, mod_content_pii, request_blocked_flag = await pii_guardrail.clean_assessment(source='output')
-            guardrail_assessment = mod_content_pii['assessments']
-            meta_dict["guardrail_action"] = list((mod_content_pii['assessments'][0]).keys())
-            
-            if request_blocked_flag:
-                guardrail_blocked_mesages= mod_content['outputs'][0]['text']
-            else:
-
-                input_guardrail = ApplyGuardrail(
-                                prompt= mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii,
-                                provider ='azure-openai',
-                                guardrail_id=guardrail_id,
-                                guardrail_version= guardrail_version)
-                org_content, mod_content, request_blocked_flag = await pii_guardrail.clean_assessment(source='output')
-                messages = ast.literal_eval(
-                    (mod_content['outputs'][0]['text']) if mod_content['outputs']!=[] else org_content
-                )
-                guardrailed_request_body.update({'messages': messages})
-
-                output = await async_client.invoke_openai(guardrailed_request_body, request_id, transaction_id)
+                if not request_blocked_flag:
+                    guardrailed_request_body.update({'messages': ast.literal_eval(guardrailed_content)})
+                    output = await async_client.invoke_openai(guardrailed_request_body, request_id, transaction_id)
         else:
             output = await async_client.invoke_openai(request_body, request_id, transaction_id)
-
 
         if not request_blocked_flag:
             transaction_end_datetime = datetime.now(timezone.utc)
@@ -254,17 +183,17 @@ class OpenAIGenerator:
             logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
             persist_dict = meta_dict.copy()
             response['responsebody'] = output_dict
-            persist_dict['guardrail_assessment'] = guardrail_assessment
+            persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
             persist_dict['guardrailed_request_body'] = guardrailed_request_body
             persist_dict['requestbody'] = json.dumps(request_body)
             persist_dict['responsebody'] = json.dumps(output_dict)
         elif request_blocked_flag:
-            response['responsebody'] = guardrail_blocked_mesages
+            response['responsebody'] = guardrail_generator.guardrail_blocked_mesages
             persist_dict = meta_dict.copy()
-            persist_dict['guardrail_assessment'] = guardrail_assessment
+            persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
             persist_dict['guardrailed_request_body'] = guardrailed_request_body
             persist_dict['requestbody'] = json.dumps(request_body)
-            persist_dict['responsebody'] = guardrail_blocked_mesages
+            persist_dict['responsebody'] = guardrail_generator.guardrail_blocked_mesages
             logging.info(f"LAYER: GENERATORS: Persisting blocked request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
 
         try:
@@ -273,7 +202,7 @@ class OpenAIGenerator:
             error_type = e.__class__.__name__
             logging.error(f"LAYER: GENERATORS: Error: of type {error_type} while persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         return response
-    
+
     
     @staticmethod
     async def async_openai_embedding(payload):
@@ -282,56 +211,20 @@ class OpenAIGenerator:
         transaction_id = meta_dict['transactionid']
         logging.info(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         
-        enable_guardrail = request_body.get('enable_guardrail', True)
         meta_dict['enable_guardrail'] = enable_guardrail
-        request_blocked_flat = False
-        guardrail_assessment = None
-        guardrailed_request_body = None
+        
+        guardrailed_request_body = copy.deepcopy(request_body)
+        guardrail_generator = AzureGuardrailGenerator(guardrailed_request_body, meta_dict)
+
         if enable_guardrail:
-            guardrailed_request_body = copy.deepcopy(request_body)
-            messages=guardrailed_request_body.get('messages')
-            messages_str= str(messages)
-
-            input_prompt_char_len = len(messages_str)
-            meta_dict['promptlength'] = input_prompt_char_len
-            guardrail_stregth = request_body.get('guardrail_strength', 'high')
-       
-            guardrail_ssm_name = f'/app/genai/gateway/guardrail-{guardrail_stregth}'
-            guardrailpii_ssm_name = f'/app/genai/gateway/piiguardrail-{guardrail_stregth}'
             
-            guardrail_id = (await get_paramstore_entry(param_name=guardrail_ssm_name))['Parameter']['Value']
-            guardailpii_id = (await get_paramstore_entry(param_name=guardrailpii_ssm_name))['Parameter']['Value']
+            pii_guardrailed_content, request_blocked_flag = await guardrail_generator.async_guardrail_process('pii', 'output')
+            if not request_blocked_flag:
+                guardrailed_content, request_blocked_flag = await guardrail_generator.async_guardrail_process('other', 'input', pii_guardrailed_content)
 
-            meta_dict['guardrail_id']=[guardrail_id,guardailpii_id]
-
-            guardrail_version = await get_guardrail_latest_version(guardrail_id=guardrail_id)
-            guardrailpii_version = await get_guardrail_latest_version(guardrail_id=guardailpii_id)
-            
-            
-            pii_guardrail = ApplyGuardrail(prompt= messages_str,
-                                        provider ='azure-openai',
-                                        guardrail_id=guardailpii_id,
-                                        guardrail_version= guardrailpii_version)
-            org_content_pii, mod_content_pii, request_blocked_flag = await pii_guardrail.clean_assessment(source='output')
-            guardrail_assessment = mod_content_pii['assessments']
-            meta_dict["guardrail_action"] = list((mod_content_pii['assessments'][0]).keys())
-            
-            if request_blocked_flag:
-                guardrail_blocked_mesages= mod_content['outputs'][0]['text']
-            else:
-
-                input_guardrail = ApplyGuardrail(
-                                prompt= mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii,
-                                provider ='azure-openai',
-                                guardrail_id=guardrail_id,
-                                guardrail_version= guardrail_version)
-                org_content, mod_content, request_blocked_flag = await pii_guardrail.clean_assessment(source='output')
-                messages = ast.literal_eval(
-                    (mod_content['outputs'][0]['text']) if mod_content['outputs']!=[] else org_content
-                )
-                guardrailed_request_body.update({'messages': messages})
-
-                embeddings_output = await async_client.invoke_openai_embedding(guardrailed_request_body, request_id, transaction_id)
+                if not request_blocked_flag:
+                    guardrailed_request_body.update({'messages': ast.literal_eval(guardrailed_content)})
+                    embeddings_output = await async_client.invoke_openai_embedding(guardrailed_request_body, request_id, transaction_id)
         else:
             embeddings_output = await async_client.invoke_openai_embedding(request_body, request_id, transaction_id)
 
@@ -352,11 +245,11 @@ class OpenAIGenerator:
             logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
 
         elif request_blocked_flag:
-            response['responsebody'] = guardrail_blocked_mesages
+            response['responsebody'] = guardrail_generator.guardrail_blocked_mesages
             persist_dict=meta_dict.copy()
-            persist_dict['guardrail_assessment'] =guardrail_assessment
+            persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
             persist_dict['requestbody'] = json.dumps(request_body)
-            persist_dict[responsebody]= guardrail_blocked_mesages
+            persist_dict[responsebody]= guardrail_generator.guardrail_blocked_mesages
 
             logging.info(f"LAYER: GENERATORS: Persisting blocked request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         try:
@@ -365,3 +258,69 @@ class OpenAIGenerator:
             error_type = e.__class__.__name__
             logging.error(f"LAYER: GENERATORS: Error: of type {error_type} while persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         return response
+
+
+class AzureGuardrailGenerator:
+
+    def __init__(self, request_body, meta_dict):
+        self.request_body = request_body
+        self.meta_dict = meta_dict
+        self.guardrail_strength = self.request_body.get('guardrail_strength', 'high')
+        self.messages_str = str(self.request_body.get('messages'))
+        self.guardrail_assessment = []
+        self.meta_dict['guardrail_id'] = []
+        self.meta_dict['guardrail_action'] = []
+        self.guardrail_blocked_message = None
+        
+    async def async_guardrail_process(self, guardrail_type, source, guardrailed_content = None):
+        """
+            process content through a guardrail system.
+
+            Args:
+                guardrail_type (str): The type of guardrail to apply. 
+                source (str): input or output.
+                guardrailed_content (str, optional): Pre-processed content that has already gone
+                                                    through some form of guardrail. Defaults to None.
+            Returns:
+                tuple: A tuple containing two elements:
+                    - guardrailed_content (str): The content after applying the guardrail.
+                    - request_blocked_flag (bool): Indicates whether the request was blocked by the guardrail.
+            Raises:
+                Exception: Any unexpected errors during the guardrail process are logged and re-raised.
+            """
+        try:
+            if guardrail_type == "pii" :
+        
+                guardrail_id = guardrailpii_id
+                self.meta_dict['guardrail_id'].append(guardrail_id)
+                prompt = self.messages_str
+            else:
+                guardrail_id = guardrailother_id
+                self.meta_dict['guardrail_id'].append(guardrail_id)
+                prompt = guardrailed_content
+                
+            guardrail_version = await get_guardrail_latest_version(guardrail_id=guardrail_id)
+        
+            guardrail = ApplyGuardrail(
+                            prompt= prompt,
+                            provider ='azure-openai',
+                            guardrail_id=guardrail_id,
+                            guardrail_version= guardrail_version)
+            
+            org_content, mod_content, request_blocked_flag = await guardrail.clean_assessment(source=source)
+
+            self.guardrail_assessment += mod_content["assessments"]
+            self.meta_dict["guardrail_action"] += list((mod_content['assessments'][0]).keys())
+
+            if request_blocked_flag:
+                guardrailed_content = None
+                self.guardrail_blocked_message = mod_content['outputs'][0]['text']
+            
+            else:
+                guardrailed_content = mod_content['outputs'][0]['text'] if mod_content['outputs']!=[] else org_content
+            
+            return guardrailed_content, request_blocked_flag
+        except Exception as e:
+            error_type = e.__class__.__name__
+            logger.error(f"Error in guardrail process: {error_type}. Details: {str(e)}", exc_info=True)
+        
