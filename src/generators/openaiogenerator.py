@@ -281,9 +281,8 @@ class AzureGuardrailGenerator:
                 guardrailed_content (str, optional): Pre-processed content that has already gone
                                                     through some form of guardrail. Defaults to None.
             Returns:
-                tuple: A tuple containing two elements:
-                    - guardrailed_content (str): The content after applying the guardrail.
-                    - request_blocked_flag (bool): Indicates whether the request was blocked by the guardrail.
+                guardrailed_content (str): The content after applying the guardrail.
+                request_blocked_flag (bool): Indicates whether the request was blocked by the guardrail.
             Raises:
                 Exception: Any unexpected errors during the guardrail process are logged and re-raised.
             """
