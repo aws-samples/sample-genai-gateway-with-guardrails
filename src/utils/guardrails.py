@@ -12,7 +12,8 @@ from typing import Tuple, Optional
 import boto3
 import botocore
 import botocore.exceptions
-
+from src.controllers.gatewayconfig import GatewayConfig
+from src.utils.guardrails_utils import get_guardrail_latest_version
 # global REGION config:
 REGION = os.environ.get("AWS_REGION")
 
@@ -22,6 +23,9 @@ CONFIG = botocore.config.Config(read_timeout=3600, region_name=REGION)
 # get logger:
 logger = logging.getLogger(__name__)
 
+guardrail_dict = GatewayConfig.get("GuardrailConfig")
+guardrailpii_id_dict=guardrail_dict.get("guardrailpii_id")
+guardrailother_id_dict=guardrail_dict.get("guardrailother_id")
 
 class ApplyGuardrail:
     def __init__(
@@ -131,3 +135,68 @@ class ApplyGuardrail:
             # modified_assessments.append({key: value})
             # guardrail_resp['assessments']=modified_assessments
             return original_resp, guardrail_resp, self.blocked_content_flag
+
+
+class GuardrailGenerator:
+
+    def __init__(self, request_body, meta_dict):
+        self.request_body = request_body
+        self.meta_dict = meta_dict
+        self.guardrail_strength = self.request_body.get('guardrail_strength', 'high')
+        self.messages_str = str(self.request_body.get('messages'))
+        self.guardrail_assessment = []
+        self.meta_dict['guardrail_id'] = []
+        self.meta_dict['guardrail_action'] = []
+        self.guardrail_blocked_message = None
+        
+    async def guardrail_process(self, guardrail_type, source, guardrailed_content = None):
+        """
+            process content through a guardrail system.
+
+            Args:
+                guardrail_type (str): The type of guardrail to apply. 
+                source (str): input or output.
+                guardrailed_content (str, optional): Pre-processed content that has already gone
+                                                    through some form of guardrail. Defaults to None.
+            Returns:
+                guardrailed_content (str): The content after applying the guardrail.
+                request_blocked_flag (bool): Indicates whether the request was blocked by the guardrail.
+            Raises:
+                Exception: Any unexpected errors during the guardrail process are logged and re-raised.
+            """
+        try:
+            if guardrail_type == "pii" :
+        
+                guardrail_id = guardrailpii_id_dict.get(self.guardrail_strength, 'high')
+                self.meta_dict['guardrail_id'].append(guardrail_id)
+                prompt = self.messages_str
+            else:
+                guardrail_id = guardrailother_id_dict.get(self.guardrail_strength, 'high')
+                self.meta_dict['guardrail_id'].append(guardrail_id)
+                prompt = guardrailed_content
+                
+            guardrail_version = await get_guardrail_latest_version(guardrail_id=guardrail_id)
+        
+            guardrail = ApplyGuardrail(
+                            prompt= prompt,
+                            provider ='azure-openai',
+                            guardrail_id=guardrail_id,
+                            guardrail_version= guardrail_version)
+            
+            org_content, mod_content, request_blocked_flag = await guardrail.clean_assessment(source=source)
+
+            self.guardrail_assessment += mod_content["assessments"]
+            self.meta_dict["guardrail_action"] += list((mod_content['assessments'][0]).keys())
+
+            if request_blocked_flag:
+                guardrailed_content = None
+                self.guardrail_blocked_message = mod_content['outputs'][0]['text']
+            
+            else:
+                guardrailed_content = mod_content['outputs'][0]['text'] if mod_content['outputs']!=[] else org_content
+            
+            return guardrailed_content, request_blocked_flag
+        except Exception as e:
+            error_type = e.__class__.__name__
+            logger.error(f"Error in guardrail process: {error_type}. Details: {str(e)}", exc_info=True)
+        
