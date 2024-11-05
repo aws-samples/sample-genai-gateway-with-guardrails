@@ -3,6 +3,7 @@ util functions to work
 with Amazon Bedrock Guarail
 and Gateway integration
 """
+
 import os
 import json
 import logging
@@ -14,7 +15,7 @@ import botocore.exceptions
 
 
 # global region config:
-REGION = os.getenv("REGION")
+REGION = os.getenv("AWS_REGION")
 
 # global client config:
 CONFIG = botocore.config.Config(read_timeout=3600, region_name=REGION)

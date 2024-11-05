@@ -12,13 +12,12 @@ class BedrockClient:
 
     
     async def invoke_bedrock_stream(self, request_body, request_id, transaction_id):
-        bedrock_client = boto3.client('bedrock-runtime', region_name =GatewayConfig.get("deployment_region") )
+        bedrock_client = boto3.client('bedrock-runtime', region_name=GatewayConfig.get("deployment_region"))
         try:
             modelId = request_body.get("model")
             body = json.dumps(request_body.get("body"))
             Glogger.log(f"LAYER:CLIENTS: Invoking bedrock model {modelId} for requestid: {request_id} and transactionid: {transaction_id}. Worker ID [{os.getpid()}]")
-            print(f"LAYER:CLIENTS: Invoking bedrock model {modelId} for requestid: {request_id} and transactionid: {transaction_id}") 
-            response = await bedrock_client.invoke_model_with_response_stream(
+            response = bedrock_client.invoke_model_with_response_stream(
                 modelId=modelId,
                 body=body,
                 accept=request_body.get("accept"),
@@ -28,7 +27,7 @@ class BedrockClient:
             if response.get("body", None) is None:
                 return
             stream = response["body"]
-            async for event in stream:
+            for event in stream:
                 if 'chunk' in event:
                     yield event['chunk']['bytes']
         except (
@@ -54,19 +53,19 @@ class BedrockClient:
             raise HTTPException(status_code=500, detail=str(e))
             
     async def invoke_bedrock(self, request_body, request_id, transaction_id):
-        bedrock_client = boto3.client('bedrock-runtime', region_name =GatewayConfig.get("deployment_region") )
+        bedrock_client = boto3.client('bedrock-runtime', region_name=GatewayConfig.get("deployment_region"))
         try:
             modelId = request_body.get("model")
             body = json.dumps(request_body.get("body"))
             Glogger.log(f"LAYER:CLIENTS: Invoking bedrock model {modelId} for requestid: {request_id} and transactionid: {transaction_id}. Worker ID [{os.getpid()}]")
-            response = await bedrock_client.invoke_model(
+            response = bedrock_client.invoke_model(
                 modelId=modelId,
                 body=body,
                 accept=request_body.get("accept"),
                 contentType=request_body.get("contentType")
             )
             Glogger.log(f"Finished invoking bedrock model {modelId} for requestid: {request_id} and transactionid: {transaction_id}. Worker ID [{os.getpid()}]")
-            output = json.loads(await response["body"].read())
+            output = json.loads(response["body"].read())
             response_headers = response['ResponseMetadata']['HTTPHeaders']
             Glogger.log(f"LAYER:CLIENTS: Finished processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
             return response_headers, output

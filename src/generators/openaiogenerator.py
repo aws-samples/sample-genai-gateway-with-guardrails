@@ -10,9 +10,8 @@ from src.utils.tokenscalculator import TokensCalculator
 from src.persistence.persistence import ConcurrentPersistence
 from src.utils.payloadschema import Payload
 from src.utils.payloadprocessor import PayloadProcessor
-from src.utils.getguardrails import get_guardrailid, get_guardrail_latest_version
 from src.utils.guardrails import ApplyGuardrail
-from src.utils.guardrails_utils import get_paramstore_entry
+from src.utils.guardrails_utils import get_paramstore_entry, get_guardrail_latest_version
 import copy
 
 openai_tier = GatewayConfig.get("OpenAICreds").get("tier")
