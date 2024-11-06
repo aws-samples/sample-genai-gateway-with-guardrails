@@ -1,7 +1,7 @@
 # GenAI Gateway
 GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. The architecture diagram is depicted below:
 
-![architecture](diagrams/genai-gateway-architecture.png)
+![architecture](diagrams/genai-gateway-architecture.drawio.png)
 
 The GenAI Gateway leverages: 
 - Nginx to provide maximum performance and stability of the application by load balancing requests within each container
@@ -18,6 +18,7 @@ The GenAI Gateway leverages:
 - Amazon S3 for persisting requests and responses at the transaction level (for compliance), in addition to transaction metadata/metrics (e.g., token counts) for analytics and charge back
 - AWS Glue crawler and Amazon Athena for exposing SQL table of transaction metadata for analytics and charge back
 - Amazon Bedrock LLMs
+- Amazon Bedrock Guardrails
 - Terraform for resource provisioning
 - GitLab Pipeline for CI/CD
 
@@ -357,18 +358,13 @@ By default Kinesis writes data out as json which is not ideal for schema evoluti
 
 ```HIVE_PARTITION_SCHEMA_MISMATCH: There is a mismatch between the table and partition schemas. The types are incompatible and cannot be coerced. The column 'promptokens' in table 'genai-gateway_dev_db.genai_gateway_all_data_confidential_dev_firehose' is declared as type 'int', but partition 'trn_dt=20240812/app_id=admin' declared column 'streaming' as type 'boolean'.```
 
-Use the workaround technique provided in ![Troubleshooting/Workaround.sql](troubleshooting/SchemaEvolution/Workaround.sql)
+Use the workaround technique provided in [Troubleshooting/Workaround.sql](troubleshooting/SchemaEvolution/Workaround.sql)
 
 ## NEXT STEPS
 * Add API route for automated access token generation
 * Add rate limiting functionality 
-* Add central guardrail for Bedrock and external LLMs
 * Enabling Amazon CloudWatch error logging on Firehose
 * Setup Event based crawling on incoming data for Glue crawlers to avoid recrawling all the data everytime the crawler runs
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
 * Currently terraform/crawlers.tf has a bracket permission for glue_role_policy. This needs to be narrowed.
 * Use firehose file output formats to be parquet which supports schema evolution natively
-
-
-
-
