@@ -128,7 +128,7 @@ class OpenAIGenerator:
         elif request_blocked_flag:
             transaction_end_datetime = datetime.now(timezone.utc)
             processing_time = (transaction_end_datetime - transaction_start_datetime).total_seconds()
-            meta_dict['responsebody'] = guardrail_generator.guardrail_blocked_mesages
+            meta_dict['responsebody'] = guardrail_generator.guardrail_blocked_message
             persist_dict = meta_dict.copy()
             response_chunk=meta_dict.copy()
             persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
@@ -185,12 +185,12 @@ class OpenAIGenerator:
             persist_dict['requestbody'] = json.dumps(request_body)
             persist_dict['responsebody'] = json.dumps(output_dict)
         elif request_blocked_flag:
-            response['responsebody'] = guardrail_generator.guardrail_blocked_mesages
+            response['responsebody'] = guardrail_generator.guardrail_blocked_message
             persist_dict = meta_dict.copy()
             persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
             persist_dict['guardrailed_request_body'] = guardrailed_request_body
             persist_dict['requestbody'] = json.dumps(request_body)
-            persist_dict['responsebody'] = guardrail_generator.guardrail_blocked_mesages
+            persist_dict['responsebody'] = guardrail_generator.guardrail_blocked_message
             logging.info(f"LAYER: GENERATORS: Persisting blocked request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
 
         try:
@@ -242,11 +242,11 @@ class OpenAIGenerator:
             logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
 
         elif request_blocked_flag:
-            response['responsebody'] = guardrail_generator.guardrail_blocked_mesages
+            response['responsebody'] = guardrail_generator.guardrail_blocked_message
             persist_dict=meta_dict.copy()
             persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
             persist_dict['requestbody'] = json.dumps(request_body)
-            persist_dict[responsebody]= guardrail_generator.guardrail_blocked_mesages
+            persist_dict[responsebody]= guardrail_generator.guardrail_blocked_message
 
             logging.info(f"LAYER: GENERATORS: Persisting blocked request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         try:
