@@ -12,7 +12,7 @@ from src.clients.bedrockclient import BedrockClient
 from src.controllers.gatewayconfig import GatewayConfig
 from src.utils.gatewaylogger import Glogger
 from src.utils.guardrails_utils import (get_guardrail_latest_version, get_paramstore_entry)
-from src.utils.guardrails import ApplyGuardrail
+from src.utils.guardrails import (ApplyGuardrail, GuardrailGenerator)
 
 
 
@@ -20,8 +20,9 @@ tokens_calculator = TokensCalculator()
 concurrent_persistence = ConcurrentPersistence()
 bedrock_client = BedrockClient()
 
-# set global env variable:
-ENV = os.getenv("Tier", "dev")
+# get guardrail dictionary from gateway config:
+guardrail_dict = GatewayConfig.get("GuardrailConfig")
+enable_guardrail=bool(guardrail_dict.get("enable_guardrail"))
 
 class BedrockGenerator:
     def __init__(self):
@@ -39,74 +40,49 @@ class BedrockGenerator:
         transaction_id = meta_dict['transactionid']
         mode = "non-stream"
         Glogger.log(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
-        enable_guardrail = request_body.get('enable_guardrail', True) # guardail should be enabled by default
+        
         self.bedrock_model = request_body.get('model')
         request_blocked_flag = False
         guardrail_assessment = None
+        
         if enable_guardrail:
             # create copy of request body as guardrailed_request_body:
             guardrailed_request_body = deepcopy(request_body)
             body, messages = await self._parse_request_body(guardrailed_request_body)
             # convert messages to str:
             message_str = str(messages)
-            
             # get character length of input prompt:
             input_prompt_char_len = len(message_str)
             meta_dict["promptlength"] = input_prompt_char_len
-            # get guardrail strength from request:
-            guardrail_strength = request_body.get('guardrail_strength', 'high') # default strength is high
-            ioguardrail_ssm_param_name = f"/app/genai/gateway/guardrail-{guardrail_strength}"
-            piiguardrail_ssm_param_name = f"/app/genai/gateway/piiguardrail-{guardrail_strength}"
-            ioguardrail_id = ((await get_paramstore_entry(param_name=ioguardrail_ssm_param_name))['Parameter']['Value']).split('/')[-1]
-            piiguardrail_id = ((await get_paramstore_entry(param_name=piiguardrail_ssm_param_name))['Parameter']['Value']).split('/')[-1]
-            Glogger.log(f"LAYER: GENERATORS: Guardrail IO ID for request {request_id} is {ioguardrail_id}")
-            Glogger.log(f"LAYER: GENERATORS: Guardrail PII ID for request {request_id} is {piiguardrail_id}")
-            meta_dict["guardrail_ids"] = [ioguardrail_id, piiguardrail_id]
-            # get the latest guardrail version:
-            ioguardrail_version = await get_guardrail_latest_version(ioguardrail_id)
-            piiguardrail_version = await get_guardrail_latest_version(piiguardrail_id)
+            # initialize guardrail generator:
+            guardrail_generator = GuardrailGenerator(guardrailed_request_body, meta_dict)
+            # evaluate pii filter:
+            pii_guardrailed_content, request_blocked_flag = await guardrail_generator.guardrail_process('pii', 'output')
 
-            apply_piiguardrail = ApplyGuardrail(prompt=message_str, provider='amazon-bedrock', guardrail_id=piiguardrail_id, guardrail_version=piiguardrail_version)
-            org_content_pii, mod_content_pii, request_blocked_flag = await apply_piiguardrail.clean_assessment(source='OUTPUT') # currently guardrail evaluates sensitive info only on OUTPUT source.
-
-            # create assessment details and add action to meta_dict:
-            guardrail_assessment = mod_content_pii["assessments"]
-            meta_dict["guardrail_action"] = list((mod_content_pii["assessments"][0]).keys())
-            
-            
-            if request_blocked_flag:
-                guardrail_blocked_message = json.dumps(mod_content) #mod_content["outputs"][0]["text"]
-            else:
-                # apply other guardrail filters:
-                apply_ioguardrail = ApplyGuardrail(prompt=(mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii), provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
-                org_content, mod_content, request_blocked_flag = await apply_ioguardrail.clean_assessment(source='INPUT')
-                # add assessments:
-                guardrail_assessment.extend(mod_content["assessments"])
-                meta_dict["guardrail_action"].extend(list((mod_content["assessments"][0]).keys()))
+            if not request_blocked_flag:
+                # evaluate other filters:
+                guardrailed_content, request_blocked_flag = await guardrail_generator.guardrail_process('other', 'input', pii_guardrailed_content)
 
                 if not request_blocked_flag:
+                    messages = guardrailed_content
                     # de-sensitize the prompt before invoking LLM:
                     if self.bedrock_model.startswith("anthropic.claude-3"):
-                        messages = ast.literal_eval(mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
-                        body.update({"messages": messages})
+                        _messages = ast.literal_eval(messages)
+                        body.update({"messages": _messages})
                     elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
-                        messages = (mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
                         body.update({"prompt": messages})
                     elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
-                        messages = (mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
                         body.update({"inputText": messages})
                     else:
                         raise ValueError(f"Unsupported model: {self.bedrock_model}")
-                
-                    # pass guardrailed request to LLM:
-                    response_headers, output = await bedrock_client.invoke_bedrock(guardrailed_request_body, request_id, transaction_id)
                 else:
-                    guardrail_blocked_message = json.dumps(mod_content) #mod_content["outputs"][0]["text"]
-
-            guardrail_assessment = mod_content["assessments"]
-            meta_dict["guadrail_action"] = list((mod_content["assessments"][0]).keys())
-            meta_dict["guardrailed_request_body"] = guardrailed_request_body
-        else:
+                    guardrail_blocked_message = guardrailed_content
+                
+                # pass guardrailed request to LLM:
+                response_headers, output = await bedrock_client.invoke_bedrock(guardrailed_request_body, request_id, transaction_id)
+            else: # when guardrail blocks the request
+                guardrail_blocked_message = pii_guardrailed_content #mod_content["outputs"][0]["text"]
+        else: # when guardrail is disabled
             response_headers, output = await bedrock_client.invoke_bedrock(request_body, request_id, transaction_id)
         
         meta_dict["enable_guardrail"] = enable_guardrail
@@ -158,51 +134,34 @@ class BedrockGenerator:
             # get character length of input prompt:
             input_prompt_char_len = len(messages_str)
             meta_dict["promptlength"] = input_prompt_char_len
-            # get guardrail strength from request:
-            guardrail_strength = request_body.get('guardrail_strength', 'high') # default strength is high
-            ioguardrail_ssm_param_name = f"/app/genai/gateway/guardrail-{guardrail_strength}"
-            piiguardrail_ssm_param_name = f"/app/genai/gateway/piiguardrail-{guardrail_strength}"
-            ioguardrail_id = (await get_paramstore_entry(param_name=ioguardrail_ssm_param_name))['Parameter']['Value']
-            piiguardrail_id = (await get_paramstore_entry(param_name=piiguardrail_ssm_param_name))['Parameter']['Value']
-            meta_dict["guardrail_ids"] = [ioguardrail_id, piiguardrail_id]
-            # get the latest guardrail version:
-            ioguardrail_version = await get_guardrail_latest_version(ioguardrail_id)
-            piiguardrail_version = await get_guardrail_latest_version(piiguardrail_id)
+            # initialize guardrail generator:
+            guardrail_generator = GuardrailGenerator(guardrailed_request_body, meta_dict)
+            # evaluate pii filter:
+            pii_guardrailed_content, request_blocked_flag = await guardrail_generator.guardrail_process('pii', 'output')
 
-            apply_piiguardrail = ApplyGuardrail(prompt=messages_str, provider='amazon-bedrock', guardrail_id=piiguardrail_id, guardrail_version=piiguardrail_version)
-            org_content_pii, mod_content_pii, request_blocked_flag = await apply_piiguardrail.clean_assessment(source='OUTPUT') # currently guardrail evaluates sensitive info only on OUTPUT source.
+            if not request_blocked_flag:
+                # evaluate other filters:
+                guardrailed_content, request_blocked_flag = await guardrail_generator.guardrail_process('other', 'input', pii_guardrailed_content)
 
-            # create assessment details and add action to metadict:
-            guardrail_assessment = mod_content_pii["assessments"]
-            meta_dict["guardrail_action"] = list((mod_content_pii["assessments"][0]).keys())
-
-            if request_blocked_flag:
-                guardrail_blocked_message = json.dumps(mod_content)
-            else:
-                # check for other filers on the request:
-                apply_ioguardrail = ApplyGuardrail(prompt=(mod_content_pii['outputs'][0]['text'] if mod_content_pii['outputs']!=[] else org_content_pii), provider='amazon-bedrock', guardrail_id=ioguardrail_id, guardrail_version=ioguardrail_version)
-                org_content, mod_content, request_blocked_flag = await apply_ioguardrail.clean_assessment(source='INPUT')
-                
                 if not request_blocked_flag:
+                    messages = guardrailed_content
                     # de-sensitize the prompt before invoking LLM:
                     if self.bedrock_model.startswith("anthropic.claude-3"):
-                        messages=ast.literal_eval(mod_content["outputs"][0]["text"] if mod_content["outputs"]!=[] else org_content)
-                        body.update({"messages": messages})
+                        _messages = ast.literal_eval(messages)
+                        body.update({"messages": _messages})
                     elif self.bedrock_model.startswith("anthropic.claude-v2") or self.bedrock_model.startswith("meta.llama"):
-                        messages = (mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
                         body.update({"prompt": messages})
                     elif self.bedrock_model.startswith("amazon.titan-text") or self.bedrock_model.startswith("amazon.titan-embed"):
-                        messages = (mod_content["outputs"][0]["text"] if mod_content["outputs"] != [] else org_content)
                         body.update({"inputText": messages})
                     else:
                         raise ValueError(f"Unsupported model: {self.bedrock_model}")
                     # pass guardrailed request to LLM:
                     output_stream = bedrock_client.invoke_bedrock_stream(guardrailed_request_body, request_id, transaction_id)
                 else:
-                    guardrail_blocked_message = json.dumps(mod_content)
-                guardrail_assessment.extend(mod_content["assessments"])
-                meta_dict["guardrail_action"].extend(list((mod_content["assessments"][0]).keys()))
-                meta_dict["guardrailed_request_body"] = guardrailed_request_body
+                    guardrail_blocked_message = guardrailed_content
+                    
+            else:
+                guardrail_blocked_message = pii_guardrailed_content
         else:
             output_stream = bedrock_client.invoke_bedrock_stream(request_body, request_id, transaction_id)
 
