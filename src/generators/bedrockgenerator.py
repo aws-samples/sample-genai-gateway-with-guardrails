@@ -11,8 +11,7 @@ from src.persistence.persistence import ConcurrentPersistence
 from src.clients.bedrockclient import BedrockClient
 from src.controllers.gatewayconfig import GatewayConfig
 from src.utils.gatewaylogger import Glogger
-from src.utils.guardrails_utils import (get_guardrail_latest_version, get_paramstore_entry)
-from src.utils.guardrails import (ApplyGuardrail, GuardrailGenerator)
+from src.utils.guardrails import GuardrailGenerator
 
 
 
