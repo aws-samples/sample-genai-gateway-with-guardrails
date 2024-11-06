@@ -7,6 +7,7 @@ bedrock models
 
 import os
 import logging
+import json
 import copy
 from typing import Tuple, Optional
 import boto3
@@ -24,8 +25,8 @@ CONFIG = botocore.config.Config(read_timeout=3600, region_name=REGION)
 logger = logging.getLogger(__name__)
 
 guardrail_dict = GatewayConfig.get("GuardrailConfig")
-guardrailpii_id_dict=guardrail_dict.get("guardrailpii_id")
-guardrailother_id_dict=guardrail_dict.get("guardrailother_id")
+guardrailpii_id_dict=json.loads(guardrail_dict.get("guardrailpii_id"))
+guardrailother_id_dict=json.loads(guardrail_dict.get("guardrailother_id"))
 
 class ApplyGuardrail:
     def __init__(
@@ -143,13 +144,16 @@ class GuardrailGenerator:
         self.request_body = request_body
         self.meta_dict = meta_dict
         self.guardrail_strength = self.request_body.get('guardrail_strength', 'high')
-        self.messages_str = str(self.request_body.get('messages'))
+        self.messages_str = str(self.request_body.get('messages') 
+                                or self.request_body.get('body').get('messages') 
+                                or self.request_body.get('body').get('prompt') 
+                                or self.request_body.get('body').get('inputText'))
         self.guardrail_assessment = []
         self.meta_dict['guardrail_id'] = []
         self.meta_dict['guardrail_action'] = []
         self.guardrail_blocked_message = None
         
-    async def guardrail_process(self, guardrail_type, source, guardrailed_content = None):
+    async def guardrail_process(self, guardrail_type: str, source: str, guardrailed_content: Optional[str] = None):
         """
             process content through a guardrail system.
 
@@ -179,7 +183,7 @@ class GuardrailGenerator:
         
             guardrail = ApplyGuardrail(
                             prompt= prompt,
-                            provider ='azure-openai',
+                            provider = self.meta_dict.get('provider'),
                             guardrail_id=guardrail_id,
                             guardrail_version= guardrail_version)
             
@@ -189,14 +193,13 @@ class GuardrailGenerator:
             self.meta_dict["guardrail_action"] += list((mod_content['assessments'][0]).keys())
 
             if request_blocked_flag:
-                guardrailed_content = None
-                self.guardrail_blocked_message = mod_content['outputs'][0]['text']
+                self.guardrail_blocked_message = json.dumps(mod_content)
+                guardrailed_content = self.guardrail_blocked_message
             
             else:
-                guardrailed_content = mod_content['outputs'][0]['text'] if mod_content['outputs']!=[] else org_content
+                guardrailed_content = (mod_content['outputs'][0]['text'] if mod_content['outputs']!=[] else org_content)
             
             return guardrailed_content, request_blocked_flag
         except Exception as e:
             error_type = e.__class__.__name__
             logger.error(f"Error in guardrail process: {error_type}. Details: {str(e)}", exc_info=True)
-        
