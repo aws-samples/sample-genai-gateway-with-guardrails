@@ -19,6 +19,7 @@ stages:
     - docker-build
     - docker-push
     - tf-apply
+    - tf-destroy
 
 image:
   name: amazon/aws-cli:latest
@@ -134,4 +135,27 @@ run_terraform_apply:
       name: $CI_COMMIT_REF_NAME
     needs:
       - job: push_docker_image
+        artifacts: true
+
+run_terraform_destroy:
+    stage: tf-destroy
+    when: manual
+    before_script:
+      - yum install -y yum-utils jq
+      - yum-config-manager --add-repo https://rpm.releases.hashicorp.com/AmazonLinux/hashicorp.repo
+      - yum -y install terraform
+      - aws_credentials=$(aws sts assume-role --role-arn ${AWS_PIPELINE_DEPLOY_ROLE} --role-session-name "RoleSession" --output json)
+      - export AWS_ACCESS_KEY_ID=$(echo $aws_credentials|jq '.Credentials.AccessKeyId'|tr -d '"')
+      - export AWS_SECRET_ACCESS_KEY=$(echo $aws_credentials|jq '.Credentials.SecretAccessKey'|tr -d '"')
+      - export AWS_SESSION_TOKEN=$(echo $aws_credentials|jq '.Credentials.SessionToken'|tr -d '"')
+      - export TF_VAR_image_id=$CI_COMMIT_SHORT_SHA
+    script:
+       - cd ${TF_ROOT}
+       - terraform init -backend-config=./conf/${CI_COMMIT_REF_NAME}.conf
+       - terraform workspace select $CI_COMMIT_REF_NAME
+       - terraform destroy -var-file=./vars/${CI_COMMIT_REF_NAME}.tfvars --auto-approve
+    environment:
+      name: $CI_COMMIT_REF_NAME
+    needs:
+      - job: run_terraform_apply
         artifacts: true
