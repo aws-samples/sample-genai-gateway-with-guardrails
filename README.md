@@ -358,6 +358,12 @@ By default Kinesis writes data out as json which is not ideal for schema evoluti
 
 Use the workaround technique provided in [Troubleshooting/Workaround.sql](troubleshooting/SchemaEvolution/Workaround.sql)
 
+## PUBLICATIONS
+
+|S.no|Title|Authors|Type|URL|
+|:---|:----|:------|:--|:---|
+|1|GenAI Gateway for Enterprise Customers|[Hasan Shojaei](hsshojae@amazon.com), [Denys Novikov](awsdenis@amazon.com), [Shyam Isukapalli](isukapas@amazon.com), [Anuja Narwadkar](nanuja@amazon.com), [Sunita Koppar](skoppar@amazon.com)| APG|[APG link](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de)|
+
 ## NEXT STEPS
 * Add API route for automated access token generation
 * Add rate limiting functionality 
