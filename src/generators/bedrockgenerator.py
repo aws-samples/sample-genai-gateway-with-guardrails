@@ -152,12 +152,10 @@ class BedrockGenerator:
         Glogger.log(
             f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]"
         )
-        enable_guardrail = request_body.get(
-            "enable_guardrail", True
-        )  # guardail should be enabled by default
         self.bedrock_model = request_body.get("model")
         request_blocked_flag = False
         guardrail_assessment = None
+        
         if enable_guardrail:
             # create copy of request body as guardrailed_request_body:
             guardrailed_request_body = deepcopy(request_body)
