@@ -241,12 +241,13 @@ class OpenAIGenerator:
             persist_dict['responsebody'] = json.dumps(output_dict)
             logging.info(f"LAYER: GENERATORS: Persisting request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
 
-        elif request_blocked_flag:
+        else:
             response['responsebody'] = guardrail_generator.guardrail_blocked_message
             persist_dict=meta_dict.copy()
             persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
             persist_dict['requestbody'] = json.dumps(request_body)
             persist_dict['responsebody']= guardrail_generator.guardrail_blocked_message
+
             logging.info(f"LAYER: GENERATORS: Persisting blocked request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         try:
             await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)

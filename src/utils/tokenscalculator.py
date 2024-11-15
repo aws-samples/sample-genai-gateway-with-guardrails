@@ -26,9 +26,9 @@ class TokensCalculator:
             #For Bedrock stream, the last response chunk contains invocation metrics
             output = response_list[len(response_list) - 1] 
             metric = json.loads(output)
-            # for blocked message the request doesn't reach model invocation so returning None for prompt and completion tokens:
+            # for blocked message the request doesn't reach model invocation so returning default values for prompt and completion tokens:
             if 'amazon-bedrock-invocationMetrics' not in metric:
-                return None, None
+                return prompt_tokens, completion_tokens
             prompt_tokens += metric['amazon-bedrock-invocationMetrics']['inputTokenCount']
             completion_tokens += metric['amazon-bedrock-invocationMetrics']['outputTokenCount']
         except IndexError as e:
@@ -39,10 +39,10 @@ class TokensCalculator:
         logging.info(f"LAYER: PERSISTENCE: Token calculator for Requestid: {meta_dict['requestid']}, transactionid: {meta_dict['transactionid']}. Worker ID [{os.getpid()}]")
         prompt_tokens = 0
         completion_tokens = 0
-        # for blocked message the request doesn't reach model invocation so no prompt_tokens and completion_tokens:
-        prompt_tokens=response_headers.get('x-amzn-bedrock-input-token-count')
+        # for blocked message the request doesn't reach model invocation so returning default values for prompt_tokens and completion_tokens:
+        prompt_tokens=response_headers.get('x-amzn-bedrock-input-token-count',0)
         # For embedding x-amzn-bedrock-output-token-count is not present in the response
-        completion_tokens=response_headers.get('x-amzn-bedrock-output-token-count')
+        completion_tokens=response_headers.get('x-amzn-bedrock-output-token-count',0)
         return prompt_tokens, completion_tokens
     
     def num_tokens_from_string(self, string: str, model: str) -> int:
