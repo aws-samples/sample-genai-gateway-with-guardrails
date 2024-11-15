@@ -25,6 +25,7 @@ CONFIG = botocore.config.Config(read_timeout=3600, region_name=REGION)
 logger = logging.getLogger(__name__)
 
 guardrail_dict = GatewayConfig.get("GuardrailConfig")
+
 guardrailpii_id_dict=json.loads(guardrail_dict.get("guardrailpii_id"))
 guardrailother_id_dict=json.loads(guardrail_dict.get("guardrailother_id"))
 
@@ -145,6 +146,7 @@ class GuardrailGenerator:
         self.meta_dict = meta_dict
         self.guardrail_strength = self.request_body.get('guardrail_strength', 'high')
         self.messages_str = str(self.request_body.get('messages') 
+                                or self.request_body.get('input')
                                 or self.request_body.get('body').get('messages') 
                                 or self.request_body.get('body').get('prompt') 
                                 or self.request_body.get('body').get('inputText'))

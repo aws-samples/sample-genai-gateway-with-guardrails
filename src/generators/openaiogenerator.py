@@ -207,7 +207,8 @@ class OpenAIGenerator:
         request_id = meta_dict['requestid']
         transaction_id = meta_dict['transactionid']
         logging.info(f"LAYER: GENERATORS: Processing request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
-        
+        response = meta_dict.copy()
+
         meta_dict['enable_guardrail'] = enable_guardrail
         
         guardrailed_request_body = copy.deepcopy(request_body)
@@ -220,7 +221,7 @@ class OpenAIGenerator:
                 guardrailed_content, request_blocked_flag = await guardrail_generator.guardrail_process('other', 'input', pii_guardrailed_content)
 
                 if not request_blocked_flag:
-                    guardrailed_request_body.update({'messages': ast.literal_eval(guardrailed_content)})
+                    guardrailed_request_body.update({'input': guardrailed_content})
                     embeddings_output = await async_client.invoke_openai_embedding(guardrailed_request_body, request_id, transaction_id)
         else:
             embeddings_output = await async_client.invoke_openai_embedding(request_body, request_id, transaction_id)
@@ -234,7 +235,6 @@ class OpenAIGenerator:
             meta_dict['transactionendtime'] = transaction_end_datetime.strftime(GatewayConfig.get("dateformat","%Y-%m-%d %H:%M:%S%z"))
             meta_dict['processingtime'] = processing_time
             meta_dict['streaming'] = False
-            response = meta_dict.copy()
             response['responsebody'] = output_dict
             persist_dict = meta_dict.copy()
             persist_dict['requestbody'] = json.dumps(request_body)
@@ -246,8 +246,7 @@ class OpenAIGenerator:
             persist_dict=meta_dict.copy()
             persist_dict['guardrail_assessment'] = guardrail_generator.guardrail_assessment
             persist_dict['requestbody'] = json.dumps(request_body)
-            persist_dict[responsebody]= guardrail_generator.guardrail_blocked_message
-
+            persist_dict['responsebody']= guardrail_generator.guardrail_blocked_message
             logging.info(f"LAYER: GENERATORS: Persisting blocked request {request_id} with transactionid {transaction_id}. Worker ID [{os.getpid()}]")
         try:
             await concurrent_persistence.async_concurrent_persist(persist_dict, meta_dict)
