@@ -1,5 +1,5 @@
 # GenAI Gateway
-GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. Here is the accompaning ![APG](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de) The architecture diagram is depicted below:
+GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. Here is the accompaning [APG](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de) The architecture diagram is depicted below:
 
 ![architecture](diagrams/genai-gateway-architecture.png)
 
