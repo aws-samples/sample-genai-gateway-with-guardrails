@@ -23,5 +23,10 @@
         "input_strength": "HIGH",
         "output_strength": "HIGH",
         "type": "MISCONDUCT"
+    },
+    {
+        "input_strength": "HIGH",
+        "output_strength": "HIGH",
+        "type": "INSULTS"
     }
 ]
