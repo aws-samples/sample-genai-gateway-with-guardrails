@@ -4,7 +4,7 @@
         "type": "IP_ADDRESS"
     },
     {
-        "action": "BLOCK",
+        "action": "ANONYMIZE",
         "type": "US_SOCIAL_SECURITY_NUMBER"
     },
     {
@@ -20,11 +20,11 @@
         "type": "ADDRESS"
     },
     {
-        "action": "BLOCK",
+        "action": "ANONYMIZE",
         "type": "AWS_ACCESS_KEY"
     },
     {
-        "action": "BLOCK",
+        "action": "ANONYMIZE",
         "type": "AWS_SECRET_KEY"
     },
     {

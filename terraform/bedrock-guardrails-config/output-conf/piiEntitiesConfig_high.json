@@ -20,11 +20,11 @@
         "type": "ADDRESS"
     },
     {
-        "action": "BLOCK",
+        "action": "ANONYMIZE",
         "type": "AWS_ACCESS_KEY"
     },
     {
-        "action": "BLOCK",
+        "action": "ANONYMIZE",
         "type": "AWS_SECRET_KEY"
     },
     {
@@ -46,5 +46,17 @@
     {
         "action": "ANONYMIZE",
         "type": "VEHICLE_IDENTIFICATION_NUMBER"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "US_INDIVIDUAL_TAX_IDENTIFICATION_NUMBER"
+    },
+    {
+        "type": "US_PASSPORT_NUMBER",
+        "action": "ANONYMIZE"
+    },
+    {
+        "type": "CREDIT_DEBIT_CARD_CVV",
+        "action": "ANONYMIZE"
     }
 ]
