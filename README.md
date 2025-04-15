@@ -1,5 +1,7 @@
 # GenAI Gateway
-GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. The architecture diagram is depicted below:
+GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. Here is the accompaning [APG](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de). 
+
+The architecture diagram of GenAI Gateway is depicted below:
 
 ![architecture](diagrams/genai-gateway-architecture.drawio.png)
 
@@ -10,10 +12,9 @@ The GenAI Gateway leverages:
 - FASTAPI to serve the actual requests at the application layer
 - AWS ECS Fargate to host the containerized application on AWS, and AWS Auto Scaling to scale up or down the tasks/containers automatically
 - Amazon ECR for storing Docker image of the GenAI Gateway application
-- AWS ALB for load balanccing of requests across ECS containers
+- AWS ALB for load balancing of requests across ECS containers
 - AWS Secrets Manager for storing GenAI Gateway's API access tokens, as well as external LLM's access tokens (e.g., Azure OpenAI)
 - AWS CloudWatch for logging and alerting (e.g., when 500 errors happen)
-- AWS SNS for notification to distribution list (e.g., when 500 errors happen)
 - Amazon Kinesis for streaming request and response data and metadata to S3 (for compliance and analytics/charge back)
 - Amazon S3 for persisting requests and responses at the transaction level (for compliance), in addition to transaction metadata/metrics (e.g., token counts) for analytics and charge back
 - AWS Glue crawler and Amazon Athena for exposing SQL table of transaction metadata for analytics and charge back
@@ -365,6 +366,7 @@ Use the workaround technique provided in [Troubleshooting/Workaround.sql](troubl
 |1|GenAI Gateway for Enterprise Customers|[Hasan Shojaei](https://phonetool.amazon.com/users/hsshojae), [Denys Novikov](https://phonetool.amazon.com/users/awsdenis), [Shyam Isukapalli](https://phonetool.amazon.com/users/isukapas), [Anuja Narwadkar](https://phonetool.amazon.com/users/nanuja), [Sunita Koppar](https://phonetool.amazon.com/users/skoppar)| APG|[APG link](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de)|
 
 ## NEXT STEPS
+
 * Add API route for automated access token generation
 * Add rate limiting functionality 
 * Enabling Amazon CloudWatch error logging on Firehose
@@ -372,3 +374,4 @@ Use the workaround technique provided in [Troubleshooting/Workaround.sql](troubl
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
 * Currently terraform/crawlers.tf has a bracket permission for glue_role_policy. This needs to be narrowed.
 * Use firehose file output formats to be parquet which supports schema evolution natively
+* Add Metricfilters with SNS configuration on Cloudwatch Logs.
