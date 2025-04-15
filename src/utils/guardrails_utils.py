@@ -18,7 +18,11 @@ import botocore.exceptions
 REGION = os.getenv("AWS_REGION")
 
 # global client config:
-CONFIG = botocore.config.Config(read_timeout=3600, region_name=REGION)
+CONFIG = botocore.config.Config(
+    read_timeout=3600,
+    region_name=REGION,
+    retries=dict(total_max_attempts=5, mode="adaptive"),
+)
 
 # get logger:
 logger = logging.getLogger(__name__)
@@ -143,9 +147,7 @@ async def clean_guardrail_trace_batch(bedrock_response: dict) -> dict:
             for ele in value:
                 for p_key, _value in ele.items():
                     if "sensitiveInformationPolicy" in _value:
-                        clean_flag: bool = (
-                            True  # if sensitive information is detected clean flag is enabled.
-                        )
+                        clean_flag: bool = True  # if sensitive information is detected clean flag is enabled.
                         [
                             itm.pop("match")
                             for s_key, s_value in _value.items()
@@ -239,9 +241,7 @@ async def clean_guardrail_trace_stream(bedrock_guardrail_trace: dict) -> dict:
             modeloutput = bedrock_guardrail_trace["amazon-bedrock-trace"]["guardrail"][
                 "modelOutput"
             ]
-        except (
-            KeyError
-        ):  # for blocked input stream there wont be modelOutput thus key error returns the canary response:
+        except KeyError:  # for blocked input stream there wont be modelOutput thus key error returns the canary response:
             logger.info("Guardrail intervention on Input")
             bedrock_guardrail_trace["guardrail_ong_trace"] = dict(char_metrics={})
             return bedrock_guardrail_trace
@@ -293,9 +293,9 @@ async def clean_guardrail_trace_stream(bedrock_guardrail_trace: dict) -> dict:
             bedrock_guardrail_trace["amazon-bedrock-trace"]["guardrail"][
                 "modelOutput"
             ] = _modeloutput
-            bedrock_guardrail_trace["amazon-bedrock-trace"]["guardrail"][
-                "outputs"
-            ] = _outputs
+            bedrock_guardrail_trace["amazon-bedrock-trace"]["guardrail"]["outputs"] = (
+                _outputs
+            )
             return bedrock_guardrail_trace
         else:
             return org_resp
