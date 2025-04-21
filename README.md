@@ -282,6 +282,8 @@ The script generates SSL certificates for secure communication, sets up authenti
 - ```ENV GATEWAY_METRICS="<kinesis stream which is meant to have only the metrics>"```
 - ```ENV AWS_REGION="<AWS region>"```
 - ```ENV OPENAI_SECRET='{"ApiKey":"<your value>","ApiBase":"<your value>"}'```
+- ```ENV GATEWAY_GUARDRAILS_IO='{SSM param /app/genai/gateway/$project_code-guardrails-map-$env for key io}'```
+- ```ENV GATEWAY_GUARDRAILS_PII='{SSM param /app/genai/gateway/$project_code-guardrails-map-$env for key pii}'```
 
 #### Step 2: Generate access tokens for GenAI Gateway
 Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. You can run `helper_scripts/generete_access_token.py` in your terminal. This will create a secret in AWS secrets Manager in your AWS account and populate it with API tokens (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
