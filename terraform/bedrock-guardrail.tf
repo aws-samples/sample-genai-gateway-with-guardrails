@@ -75,28 +75,22 @@ locals {
   piiguardrail_arns = awscc_bedrock_guardrail.piigateway_guardrail[*].id
 }
 
-# create ssm parameter store entry for I/O guardrails:
-
-resource "aws_ssm_parameter" "gateway_ioguardrailid_param" {
-  count       = length(local.ioguardrail_arns)
-  name        = "/app/genai/gateway/${local.parameter_type[0]}-${local.restriction_suffix[count.index]}"
-  description = "This parameter has amazon bedrock guardrails id for ${local.parameter_type[0]}-${local.restriction_suffix[count.index]}"
-  type        = "String"
-  overwrite   = true
-  tier        = "Standard"
-  value       = local.ioguardrail_arns[count.index]
+# capture the arns as a map for I/O & PII guardrails:
+locals {
+  guardrail_arns_map = {
+    "io"    = {for i, arn in local.ioguardrail_arns: local.restriction_suffix[i] => arn}
+    "pii"   = {for i, arn in local.piiguardrail_arns: local.restriction_suffix[i] => arn}
+  }
 }
 
-# create ssm parameter store entry for I/O guardrails:
-
-resource "aws_ssm_parameter" "gateway_piiguardrailid_param" {
-  count       = length(local.piiguardrail_arns)
-  name        = "/app/genai/gateway/${local.parameter_type[1]}-${local.restriction_suffix[count.index]}"
-  description = "This parameter has amazon bedrock guardrails id for ${local.parameter_type[1]}-${local.restriction_suffix[count.index]}"
+# create ssm parameter store entry for I/O & PII guardrails map:
+resource "aws_ssm_parameter" "gateway_guardrailidmap_param" {
+  name        = "/app/genai/gateway/${var.project_code}-guardrails-map-${var.environment}"
+  description = "This parameter has amazon bedrock guardrails id map for io and pii guardrails"
   type        = "String"
   overwrite   = true
   tier        = "Standard"
-  value       = local.piiguardrail_arns[count.index]
+  value       = jsonencode(local.guardrail_arns_map)
 }
 
 # create pii guardrail version

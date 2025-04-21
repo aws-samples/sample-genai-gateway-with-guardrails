@@ -41,6 +41,14 @@ resource "aws_ecs_task_definition" "nginx" {
           {
               "name": "AUTHORIZATION_MAP",
               "value": "${var.project_code}_access_list_${var.environment}"
+          },
+          {
+            "name": "GATEWAY_GUARDRAILS_IO",
+            "value": "${local.guardrail_arn_map.io}"
+          },
+          {
+            "name": "GATEWAY_GUARDRAILS_PII",
+            "value": "${local.guardrail_arn_map.pii}"
           }
       ]
       secrets = [
@@ -149,4 +157,13 @@ resource "aws_security_group" "ecs_sg" {
   tags = {
     Name = "ecs_sg"
   }
+}
+
+data "aws_ssm_parameter" "guardrail_arns_map" {
+  name = "/app/genai/gateway/${var.project_code}-guardrails-map-${var.environment}"
+}
+
+# get guardrails map value from ssm and use in resource:
+locals {
+  guardrail_arn_map = jsondecode(data.aws_ssm_parameter.guardrail_arns_map.value)
 }
