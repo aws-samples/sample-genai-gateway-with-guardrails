@@ -1,0 +1,30 @@
+[
+    {
+        "action": "ANONYMIZE",
+        "type": "IP_ADDRESS"
+    },
+    {
+        "action": "BLOCK",
+        "type": "US_SOCIAL_SECURITY_NUMBER"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "USERNAME"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "EMAIL"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "ADDRESS"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "AWS_ACCESS_KEY"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "AWS_SECRET_KEY"
+    }
+]

@@ -1,6 +1,6 @@
 import time
 import json
-import aioboto3
+import boto3
 import asyncio
 from src.controllers.gatewayconfig import GatewayConfig
 import os
@@ -17,13 +17,12 @@ class ConcurrentPersistence:
         if self.PERSISTENCE_ENABLED is False:
             Glogger.log(f"Persistence is disabled. Skipping persistence for request id {request_id} and transaction id {transaction_id}") 
             return
-        session = aioboto3.Session()
-        async with session.client('kinesis') as kinesis_client:
-            dataresponse = await kinesis_client.put_record(
-                StreamName=streamname,
-                Data=json.dumps(data_dict),
-                PartitionKey=transaction_id
-            )
+        kinesis_client = boto3.client('kinesis')
+        dataresponse = kinesis_client.put_record(
+            StreamName=streamname,
+            Data=json.dumps(data_dict),
+            PartitionKey=transaction_id
+        )
     
     async def async_concurrent_persist(self, payload_data, meta_data):
         persistence_start_time = time.perf_counter()
