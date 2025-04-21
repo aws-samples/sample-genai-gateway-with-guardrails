@@ -1,27 +1,27 @@
 [
     {
         "input_strength": "MEDIUM",
-        "output_strength": "HIGH",
+        "output_strength": "MEDIUM",
         "type": "HATE"
     },
     {
         "input_strength": "MEDIUM",
-        "output_strength": "HIGH",
+        "output_strength": "MEDIUM",
         "type": "VIOLENCE"
     },
     {
-        "input_strength": "HIGH",
+        "input_strength": "MEDIUM",
         "output_strength": "NONE",
         "type": "PROMPT_ATTACK"
     },
     {
         "input_strength": "MEDIUM",
-        "output_strength": "HIGH",
+        "output_strength": "MEDIUM",
         "type": "SEXUAL"
     },
     {
         "input_strength": "MEDIUM",
-        "output_strength": "HIGH",
+        "output_strength": "MEDIUM",
         "type": "MISCONDUCT"
     }
 ]
