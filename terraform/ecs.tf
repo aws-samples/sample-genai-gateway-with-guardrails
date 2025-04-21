@@ -44,11 +44,11 @@ resource "aws_ecs_task_definition" "nginx" {
           },
           {
             "name": "GATEWAY_GUARDRAILS_IO",
-            "value": "${local.guardrail_arn_map.io}"
+            "value": "${jsonencode(local.guardrail_arn_map.io)}"
           },
           {
             "name": "GATEWAY_GUARDRAILS_PII",
-            "value": "${local.guardrail_arn_map.pii}"
+            "value": "${jsonencode(local.guardrail_arn_map.pii)}"
           }
       ]
       secrets = [
