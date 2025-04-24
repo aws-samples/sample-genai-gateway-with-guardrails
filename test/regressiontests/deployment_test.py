@@ -6,6 +6,7 @@ import asyncio
 import aiohttp
 import uuid
 import io
+import logging
 import base64
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -14,6 +15,15 @@ The script requires:
 1. yaml files named by "env".yaml for each environment.
 2. apitokens for all envs as environment variables. Refer env_var.sh to know the variable names
 """
+
+logging.basicConfig(
+    level=logging.DEBUG,
+    format='%(asctime)s - %(message)s',
+    handlers=[
+        logging.FileHandler("regression.log")
+    ]
+)
+
 #apitoken = os.environ.get("GATEWAY_TOKEN")
 apitoken = "af88ae55-ae1d-4b5d-aa8c-ec31cd78c323"
 
@@ -64,6 +74,7 @@ async def get_event():
                         yield f"{test_name}:{response.status}"
                     else:
                         yield f"{test_name}:{response.status}"
+                    logging.info(f"{test_name}:{response.status}")
             except Exception as e:
                 yield f"exception encountered {str(e)} with response"
 

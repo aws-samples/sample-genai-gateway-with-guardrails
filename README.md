@@ -1,9 +1,7 @@
 # GenAI Gateway
-GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. Here is the accompaning [APG](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de). 
+GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. The architecture diagram is depicted below:
 
-The architecture diagram of GenAI Gateway is depicted below:
-
-![architecture](diagrams/genai-gateway-architecture.drawio.png)
+![architecture](diagrams/genai-gateway-architecture.png)
 
 The GenAI Gateway leverages: 
 - Nginx to provide maximum performance and stability of the application by load balancing requests within each container
@@ -12,14 +10,14 @@ The GenAI Gateway leverages:
 - FASTAPI to serve the actual requests at the application layer
 - AWS ECS Fargate to host the containerized application on AWS, and AWS Auto Scaling to scale up or down the tasks/containers automatically
 - Amazon ECR for storing Docker image of the GenAI Gateway application
-- AWS ALB for load balancing of requests across ECS containers
+- AWS ALB for load balanccing of requests across ECS containers
 - AWS Secrets Manager for storing GenAI Gateway's API access tokens, as well as external LLM's access tokens (e.g., Azure OpenAI)
 - AWS CloudWatch for logging and alerting (e.g., when 500 errors happen)
+- AWS SNS for notification to distribution list (e.g., when 500 errors happen)
 - Amazon Kinesis for streaming request and response data and metadata to S3 (for compliance and analytics/charge back)
 - Amazon S3 for persisting requests and responses at the transaction level (for compliance), in addition to transaction metadata/metrics (e.g., token counts) for analytics and charge back
 - AWS Glue crawler and Amazon Athena for exposing SQL table of transaction metadata for analytics and charge back
 - Amazon Bedrock LLMs
-- Amazon Bedrock Guardrails
 - Terraform for resource provisioning
 - GitLab Pipeline for CI/CD
 
@@ -196,13 +194,16 @@ Create a secret in your AWS account(s) Secrets Manager called `openai_secret` an
 #### Step 7: Update GenAI Gateway configuration
 Update ./config/gateway.conf with your parameters. 
 
-#### Step 8: Setup backend Terraform configuration
-Update Terraform environment variables (for example, ./terraform/conf/dev.conf) with the newly (from step 5) created S3 bucket.
+#### Step 8: Create/update backend Terraform configuration
+Update ./conf/dev.conf with the newly created S3 bucket.
 
 For example, bucket="851725374757-terraform-state"
 
+#### Step 9: Set/update Terraform environment variables
 
-#### Step 9: Create GitLab environment
+Update ./vars/dev.conf with the newly created S3 bucket.
+
+#### Step 10: Create GitLab environment
 
 1. Go to Operate > Environments in your project.
 2. Select "New environment."
@@ -210,7 +211,7 @@ For example, bucket="851725374757-terraform-state"
 
 ![environment](diagrams/gitlab_environment.png)
 
-#### Step 10: Create GitLab variable
+#### Step 11: Create GitLab variable
 
 1. Go to Settings > CI/CD > Variables in your GitLab project.
 
@@ -224,7 +225,7 @@ For example, bucket="851725374757-terraform-state"
 | AWS_DEFAULT_REGION | dev          | No        | Yes       | AWS default region                              |
 | AWS_PIPELINE_DEPLOY_ROLE | dev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
 
-#### Step 11: Run GitLab pipeline
+#### Step 12: Run GitLab pipeline
 
 ##### Manual execution
 
@@ -282,8 +283,6 @@ The script generates SSL certificates for secure communication, sets up authenti
 - ```ENV GATEWAY_METRICS="<kinesis stream which is meant to have only the metrics>"```
 - ```ENV AWS_REGION="<AWS region>"```
 - ```ENV OPENAI_SECRET='{"ApiKey":"<your value>","ApiBase":"<your value>"}'```
-- ```ENV GATEWAY_GUARDRAILS_IO='{SSM param /app/genai/gateway/$project_code-guardrails-map-$env for key io}'```
-- ```ENV GATEWAY_GUARDRAILS_PII='{SSM param /app/genai/gateway/$project_code-guardrails-map-$env for key pii}'```
 
 #### Step 2: Generate access tokens for GenAI Gateway
 Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. You can run `helper_scripts/generete_access_token.py` in your terminal. This will create a secret in AWS secrets Manager in your AWS account and populate it with API tokens (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
@@ -336,6 +335,13 @@ To start uvicorn in debug mode, add reload and reload-dir options as below
 You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to your local GenAI Gateway at
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
+#### Step 7: Run Regression Tests
+You can run `regressiontests/deployment_tests.py` scipt which can make HTTP calls to either the local GenAI Gateway or the ECS cluster for all the supported LLM models. 
+
+```python deployment_test.py```
+
+Test name & response code will be recorded in regression.log file.
+
 ## ANALYTICS
 
 Upon running the crawlers which are created through terraform, every environment will have 2 Athena tables. One with all the confidential data like requests/prompts and responses/completions, and another with just the metrics. Role based authorization of this data is beyond the scope of this offerring. If required LakeFormation with LF tags is what is recommended. 
@@ -350,8 +356,7 @@ For usage calculations:
 To Browse persisted data:
 ![BrowsePersistedData](diagrams/MonthlyTransactions.png)
 
-It is also possible to use queries like below (Note: It generally works for > and < operations. Convert to date format for more complex date operations)
-```select * from genai_gateway_all_data_confidential_dev_firehose_new where cast(dt as bigint) > 20241001```
+
 
 ## Troubleshooting Schema Evolution issues
 In dev environments, deletion of older partitions is also an option which is rarely acceptable in production environments. 
@@ -359,21 +364,18 @@ By default Kinesis writes data out as json which is not ideal for schema evoluti
 
 ```HIVE_PARTITION_SCHEMA_MISMATCH: There is a mismatch between the table and partition schemas. The types are incompatible and cannot be coerced. The column 'promptokens' in table 'genai-gateway_dev_db.genai_gateway_all_data_confidential_dev_firehose' is declared as type 'int', but partition 'trn_dt=20240812/app_id=admin' declared column 'streaming' as type 'boolean'.```
 
-Use the workaround technique provided in [Troubleshooting/Workaround.sql](troubleshooting/SchemaEvolution/Workaround.sql)
-
-## PUBLICATIONS
-
-|S.no|Title|Authors|Type|URL|
-|:---|:----|:------|:--|:---|
-|1|GenAI Gateway for Enterprise Customers|[Hasan Shojaei](https://phonetool.amazon.com/users/hsshojae), [Denys Novikov](https://phonetool.amazon.com/users/awsdenis), [Shyam Isukapalli](https://phonetool.amazon.com/users/isukapas), [Anuja Narwadkar](https://phonetool.amazon.com/users/nanuja), [Sunita Koppar](https://phonetool.amazon.com/users/skoppar)| APG|[APG link](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de)|
+Use the workaround technique provided in ![Troubleshooting/Workaround.sql](troubleshooting/SchemaEvolution/Workaround.sql)
 
 ## NEXT STEPS
-
 * Add API route for automated access token generation
 * Add rate limiting functionality 
+* Add central guardrail for Bedrock and external LLMs
 * Enabling Amazon CloudWatch error logging on Firehose
 * Setup Event based crawling on incoming data for Glue crawlers to avoid recrawling all the data everytime the crawler runs
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
 * Currently terraform/crawlers.tf has a bracket permission for glue_role_policy. This needs to be narrowed.
 * Use firehose file output formats to be parquet which supports schema evolution natively
-* Add Metricfilters with SNS configuration on Cloudwatch Logs.
+
+
+
+
