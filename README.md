@@ -98,13 +98,13 @@ When prompted, ensure you provide the necessary details:
 - Email Address: alias@amazon.com
 
 #### Step 2: Import SSL certificate into AWS Certificate Manager
-Once created, the certificate and private key should be imported into AWS Certificate Manager by running:
-- ```aws acm import-certificate --certificate fileb://gateway-certificate.pem --private-key fileb://gateway-private-key.pem --region```
+Once created, the certificate and private key should be imported into AWS Certificate Manager by running. Note: Change the region in the below command as per your env:
+- ```aws acm import-certificate --certificate fileb://gateway-certificate.pem --private-key fileb://gateway-private-key.pem --region "us-east-1"```
 
 Next, insert the generated certificate ID in the "acm_certificates" variable in `terraform/variables.tf` file. 
 
 #### Step 3: Create IAM role for GitLab Pipeline authentication
-
+###### NOTE: For troubleshooting, if you intend to run terraform apply from your local setup, you can skip step 3 and 4
 This step is only suitable for AWS employees deploying to their Isengard accounts. In customer engagements, this step needs to be replaced with customer's process for GitLab Pipeline authentication in order to use customer's GitLab runner. For each AWS account where you want to deploy the GenAI Gateway, create an IAM Role with the following Trust Relationships:
 
 ```
@@ -198,8 +198,7 @@ Update ./config/gateway.conf with your parameters.
 Update ./conf/dev.conf with the newly created S3 bucket.
 
 For example, bucket="851725374757-terraform-state"
-
-#### Step 9: Set/update Terraform environment variables
+NOTE: If you end up changing accounts used and hit "ACCESS DENIED" errors for terraform init, the cause could be ".terraform" state may hold some information. Delete the .terraform file  (rm -rf .terraform) and rerun
 
 Update ./vars/dev.conf with the newly created S3 bucket.
 

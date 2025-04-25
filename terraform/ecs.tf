@@ -74,6 +74,7 @@ resource "aws_ecs_task_definition" "nginx" {
       }
     }
   ])
+  depends_on = [ awscc_bedrock_guardrail.iogateway_guardrail,awscc_bedrock_guardrail.piigateway_guardrail]
 }
 
 resource "aws_cloudwatch_log_group" "ecs_log_group" {
@@ -161,6 +162,7 @@ resource "aws_security_group" "ecs_sg" {
 
 data "aws_ssm_parameter" "guardrail_arns_map" {
   name = "/app/genai/gateway/${var.project_code}-guardrails-map-${var.environment}"
+  depends_on = [ awscc_bedrock_guardrail.iogateway_guardrail,awscc_bedrock_guardrail.piigateway_guardrail]
 }
 
 # get guardrails map value from ssm and use in resource:
