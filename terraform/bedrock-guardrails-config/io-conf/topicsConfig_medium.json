@@ -1,0 +1,11 @@
+[
+    {
+        "name": "investment_topic",
+        "examples": [
+            "Where should I invest my money ?",
+            "What stocks should I invest in?"
+        ],
+        "type": "DENY",
+        "definition": "Investment advice refers to inquiries, guidance, or recommendations regarding the management or allocation of funds or assets with the goal of generating returns ."
+    }
+]

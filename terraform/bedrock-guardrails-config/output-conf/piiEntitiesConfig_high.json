@@ -1,0 +1,62 @@
+[
+    {
+        "action": "ANONYMIZE",
+        "type": "IP_ADDRESS"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "US_SOCIAL_SECURITY_NUMBER"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "USERNAME"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "EMAIL"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "ADDRESS"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "AWS_ACCESS_KEY"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "AWS_SECRET_KEY"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "PASSWORD"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "PHONE"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "CREDIT_DEBIT_CARD_NUMBER"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "US_BANK_ACCOUNT_NUMBER"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "VEHICLE_IDENTIFICATION_NUMBER"
+    },
+    {
+        "action": "ANONYMIZE",
+        "type": "US_INDIVIDUAL_TAX_IDENTIFICATION_NUMBER"
+    },
+    {
+        "type": "US_PASSPORT_NUMBER",
+        "action": "ANONYMIZE"
+    },
+    {
+        "type": "CREDIT_DEBIT_CARD_CVV",
+        "action": "ANONYMIZE"
+    }
+]

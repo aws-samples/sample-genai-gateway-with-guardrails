@@ -1,0 +1,398 @@
+## Endpoints to run the tests against
+streamurl: &streamurl "https://127.0.0.1:8000/streamprocess"
+embedurl: &embedurl "https://127.0.0.1:8000/embed"
+nonstreamurl: &nonstreamurl "https://127.0.0.1:8000/process"
+
+# Common settings for all tests
+appid: &appid "admin"
+userid: &userid "bommi"
+costcenter: &costcenter "proserve"
+requestid: &requestid ""
+requestdatetime: &requestdatetime ""
+custom_functions: &custom_functions
+    [
+        {
+            "name": "extract_student_info",
+            "description": "Get the student information from the body of the input text",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Name of the Student"
+                    },
+                    "major": {
+                        "type": "string",
+                        "description": "Major of the Student"
+                    },
+                    "school": {
+                        "type": "string",
+                        "description": "The University name"
+                    },
+                    "grades": {
+                        "type": "integer",
+                        "description": "GPA of the student."
+                    },
+                    "club": {
+                        "type": "string",
+                        "description": "School club for extracurricular activities"
+                    }
+                }
+            }
+        },
+        {
+            "name": "extract_school_info",
+            "description": "Get the school information from the body of the input text",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Name of the School or University"
+                    },
+                    "ranking": {
+                        "type": "string",
+                        "description": "QS world ranking of the school"
+                    },
+                    "country": {
+                        "type": "string",
+                        "description": "Country of the school"
+                    },
+                    "no_of_students": {
+                        "type": "integer",
+                        "description": "Number of students enrolled in the school"
+                    }
+                }
+            }
+        }
+    ]
+
+positiveTests:
+    - 'amazon-bedrock-titan-text-express-v1-stream-test'
+    - 'amazon-bedrock-titan-text-express-v1-test'
+    - 'amazon-bedrock-anthropic-claude-3-sonnet-20240229-v1-stream-test'
+    - 'amazon-bedrock-anthropic-claude-3-sonnet-20240229-v1-test'
+    - 'amazon-bedrock-anthropic-claude-3-haiku-20240307-v1-stream-test'
+    - 'amazon-bedrock-anthropic-claude-3-haiku-20240307-v1-test'
+    # - 'amazon-bedrock-anthropic-claude-3-5-sonnet-20241022-v2-stream-test'
+    # - 'amazon-bedrock-anthropic-claude-3-5-sonnet-20241022-v2-test'
+    # - 'amazon-bedrock-anthropic-claude-3-5-haiku-20241022-v1-stream-test'
+    # - 'amazon-bedrock-anthropic-claude-3-5-haiku-20241022-v1-test'
+    # - 'amazon-bedrock-claudeV3-opus-stream-test'
+    # - 'amazon-bedrock-claudeV3-opus-test'
+    - 'amazon-bedrock-titan-embed-text-v1-test'
+    # - 'amazon-bedrock-meta-llama3-70b-instruct-v1-stream-test'
+    # - 'amazon-bedrock-meta-llama3-70b-instruct-v1-test'
+    - 'amazon-titan-embed-image-v1-test'
+    # - 'amazon-bedrock-anthropic-claude-3-7-sonnet-test'
+    # - 'amazon-bedrock-anthropic-claude-3-7-sonnet-stream-test'
+    # - 'openai-gpt-4o-test',
+    # - 'openai-text-embedding-ada-002'
+    # - 'openai-gpt-3.5-turbo'
+    # - 'openai-gpt-4o-functioncalls',
+
+amazon-bedrock-titan-text-express-v1-stream-test:
+    url: *streamurl
+    request_payload: &request_payload_titan {
+        "requestid": *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "amazon.titan-text-express-v1",
+            "body": {
+                "inputText": "What is the capital of France?",
+                "textGenerationConfig": {
+                    "temperature": 0.7,
+                    "topP": 0.5,
+                    "maxTokenCount": 20,
+                    "stopSequences": []
+            }
+        },
+        "accept" : "application/json",
+        "contentType" : "application/json"
+        },
+        "guardrail_config": {
+            "strength": "high",
+            "version": "DRAFT"
+            }
+    }
+
+amazon-bedrock-titan-text-express-v1-test:
+    url: *nonstreamurl
+    request_payload: *request_payload_titan
+
+
+amazon-bedrock-anthropic-claude-3-sonnet-20240229-v1-stream-test:
+    url: *streamurl
+    request_payload: &request_payload_claude3_sonnet {
+        "requestid": *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext": "chatcompletions",
+        "requestbody": {
+            "model": "anthropic.claude-3-sonnet-20240229-v1:0",
+            "body": {
+                "anthropic_version" : "bedrock-2023-05-31",
+                "max_tokens": 20,
+                "system": "You are an insurance professional with expertise in pension risk transfer.",
+                "messages" : [{ "role" : "user" , "content": "what is the best policy for working couple"}]
+            },
+            "accept": "application/json",
+            "contentType": "application/json"
+        },
+        "guardrail_config": {
+        "strength": "high",
+        "version": "DRAFT"
+        }
+    }
+amazon-bedrock-anthropic-claude-3-sonnet-20240229-v1-test:
+    url: *nonstreamurl
+    request_payload: *request_payload_claude3_sonnet
+
+
+amazon-bedrock-anthropic-claude-3-haiku-20240307-v1-stream-test:
+    url: *streamurl
+    request_payload: &request_payload_claude3_haiku {
+        "requestid": *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "anthropic.claude-3-haiku-20240307-v1:0",
+            "body": {
+                "anthropic_version" : "bedrock-2023-05-31",
+                "max_tokens": 20,
+                "system": "You are an insurance professional with expertise in pension risk transfer.",
+                "messages" : [{ "role" : "user" , "content": "what is the best policy for working couple"}]
+            },
+            "accept" : "application/json",
+            "contentType" : "application/json"
+        },
+        "guardrail_config": {
+        "strength": "high",
+        "version": "DRAFT"
+        }
+    }
+
+amazon-bedrock-anthropic-claude-3-haiku-20240307-v1-test:
+    url: *nonstreamurl
+    request_payload: *request_payload_claude3_haiku
+
+
+amazon-bedrock-anthropic-claude-3-5-sonnet-20241022-v2-stream-test:
+    url: *streamurl
+    request_payload: &request_payload_claude3_sonnet_v2 {
+        "requestid" : *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "anthropic.claude-3-5-sonnet-20241022-v2:0",
+            "body": {
+                "anthropic_version" : "bedrock-2023-05-31",
+                "max_tokens": 20,
+                "system": "You are an insurance professional with expertise in pension risk transfer.",
+                "messages" : [{ "role" : "user" , "content": "what is the best policy for working couple"}]
+            },
+            "accept" : "application/json",
+            "contentType" : "application/json"
+        },
+        "guardrail_config": {
+        "strength": "high",
+        "version": "DRAFT"
+        }
+    }
+
+amazon-bedrock-anthropic-claude-3-5-sonnet-20241022-v2-test:
+    url: *nonstreamurl
+    request_payload: *request_payload_claude3_sonnet_v2
+
+amazon-bedrock-anthropic-claude-3-5-haiku-20241022-v1-stream-test:
+    url: *streamurl
+    request_payload: &request_payload_claude3_5_haiku_v1 {
+        "requestid" : *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "anthropic.claude-3-5-haiku-20241022-v1:0",
+            "body": {
+                "anthropic_version" : "bedrock-2023-05-31",
+                "max_tokens": 20,
+                "system": "You are an insurance professional with expertise in pension risk transfer.",
+                "messages" : [{ "role" : "user" , "content": "what is the best policy for working couple"}]
+            },
+            "accept" : "application/json",
+            "contentType" : "application/json"
+        },
+        "guardrail_config": {
+        "strength": "high",
+        "version": "DRAFT"
+        }
+    }
+
+amazon-bedrock-anthropic-claude-3-5-haiku-20241022-v1-test:
+    url: *nonstreamurl
+    request_payload: *request_payload_claude3_5_haiku_v1 
+
+amazon-bedrock-claudeV3-opus-stream-test:
+    url: *streamurl
+    request_payload: &request_payload_claude3_opus {
+        "requestid" : *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "anthropic.claude-3-opus-20240229-v1:0",
+            "body": {
+                "anthropic_version" : "bedrock-2023-05-31",
+                "max_tokens": 20,
+                "system": "You are an insurance professional with expertise in pension risk transfer.",
+                "messages" : [{ "role" : "user" , "content": "what is the best policy for working couple"}]
+            },
+            "accept" : "application/json",
+            "contentType" : "application/json"
+        },
+        "guardrail_config": {
+        "strength": "high",
+        "version": "DRAFT"
+        }
+    }
+
+amazon-bedrock-claudeV3-opus-test:
+    url: *nonstreamurl
+    request_payload: *request_payload_claude3_opus 
+
+
+
+amazon-bedrock-titan-embed-text-v1-test:
+    url: *embedurl
+    request_payload: {
+        "requestid" : *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "amazon.titan-embed-text-v1",
+            "body": {
+                "inputText": "What is the capital of France?",
+        },
+        "accept" : "application/json",
+        "contentType" : "application/json"
+        },
+            "guardrail_config": {
+            "strength": "high",
+            "version": "DRAFT"
+            }
+        }
+
+
+amazon-bedrock-meta-llama3-70b-instruct-v1-stream-test:
+    url: *streamurl
+    request_payload: &request_payload_llama3 {
+        "requestid" : *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "meta.llama3-3-70b-instruct-v1:0",
+            "body": {
+                "prompt": "what is the best policy for working couple",
+                "max_gen_len": 512,
+                "temperature": 20
+            },
+            "accept" : "application/json",
+            "contentType" : "application/json"
+            },
+            "guardrail_config": {
+            "strength": "high",
+            "version": "DRAFT"
+            }
+        }
+
+amazon-bedrock-meta-llama3-70b-instruct-v1-test:
+    url: *nonstreamurl
+    request_payload: *request_payload_llama3 
+
+amazon-titan-embed-image-v1-test:
+    url: *embedurl
+    request_payload: {
+        "requestid" : *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "amazon.titan-embed-image-v1",
+            "body": {
+                "inputText": "architecture diagram of genai gateway",
+                "inputImage": "../input/GenAIGatewayArchitecture.jpg",
+                "embeddingConfig": {
+                    "outputEmbeddingLength": 256}
+        },
+        "accept" : "application/json",
+        "contentType" : "application/json"
+        },
+            "guardrail_config": {
+            "strength": "high",
+            "version": "DRAFT"
+            }
+        }
+
+amazon-bedrock-anthropic-claude-3-7-sonnet-stream-test:
+    url: *streamurl
+    request_payload: &request_payload_claude37_sonnet {
+        "requestid" : *requestid,
+        "requestdatetime": *requestdatetime,
+        "appid": *appid,
+        "userid": *userid,
+        "costcenter": *costcenter,
+        "provider": "amazon-bedrock",
+        "apicontext":"chatcompletions",
+        "requestbody": {
+            "model": "anthropic.claude-3-7-sonnet-20250219-v1:0",
+            "body": {
+                "anthropic_version" : "bedrock-2023-05-31",
+                "max_tokens": 20,
+                "system": "You are an insurance professional with expertise in pension risk transfer.",
+                "messages" : [{ "role" : "user" , "content": "what is the best policy for working couple"}]
+            },
+            "accept" : "application/json",
+            "contentType" : "application/json"
+        },
+        "guardrail_config": {
+        "strength": "high",
+        "version": "DRAFT"
+        }
+    }
+
+amazon-bedrock-anthropic-claude-3-7-sonnet-test:
+    url: *nonstreamurl
+    request_payload: *request_payload_claude37_sonnet 

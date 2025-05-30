@@ -1,7 +1,5 @@
 # GenAI Gateway
-GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. Here is the accompaning [APG](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de). 
-
-The architecture diagram of GenAI Gateway is depicted below:
+GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. The architecture diagram is depicted below:
 
 ![architecture](diagrams/genai-gateway-architecture.png)
 
@@ -12,9 +10,10 @@ The GenAI Gateway leverages:
 - FASTAPI to serve the actual requests at the application layer
 - AWS ECS Fargate to host the containerized application on AWS, and AWS Auto Scaling to scale up or down the tasks/containers automatically
 - Amazon ECR for storing Docker image of the GenAI Gateway application
-- AWS ALB for load balancing of requests across ECS containers
+- AWS ALB for load balanccing of requests across ECS containers
 - AWS Secrets Manager for storing GenAI Gateway's API access tokens, as well as external LLM's access tokens (e.g., Azure OpenAI)
 - AWS CloudWatch for logging and alerting (e.g., when 500 errors happen)
+- AWS SNS for notification to distribution list (e.g., when 500 errors happen)
 - Amazon Kinesis for streaming request and response data and metadata to S3 (for compliance and analytics/charge back)
 - Amazon S3 for persisting requests and responses at the transaction level (for compliance), in addition to transaction metadata/metrics (e.g., token counts) for analytics and charge back
 - AWS Glue crawler and Amazon Athena for exposing SQL table of transaction metadata for analytics and charge back
@@ -99,13 +98,13 @@ When prompted, ensure you provide the necessary details:
 - Email Address: alias@amazon.com
 
 #### Step 2: Import SSL certificate into AWS Certificate Manager
-Once created, the certificate and private key should be imported into AWS Certificate Manager by running:
-- ```aws acm import-certificate --certificate fileb://gateway-certificate.pem --private-key fileb://gateway-private-key.pem --region```
+Once created, the certificate and private key should be imported into AWS Certificate Manager by running. Note: Change the region in the below command as per your env:
+- ```aws acm import-certificate --certificate fileb://gateway-certificate.pem --private-key fileb://gateway-private-key.pem --region "us-east-1"```
 
 Next, insert the generated certificate ID in the "acm_certificates" variable in `terraform/variables.tf` file. 
 
 #### Step 3: Create IAM role for GitLab Pipeline authentication
-
+###### NOTE: For troubleshooting, if you intend to run terraform apply from your local setup, you can skip step 3 and 4
 This step is only suitable for AWS employees deploying to their Isengard accounts. In customer engagements, this step needs to be replaced with customer's process for GitLab Pipeline authentication in order to use customer's GitLab runner. For each AWS account where you want to deploy the GenAI Gateway, create an IAM Role with the following Trust Relationships:
 
 ```
@@ -195,13 +194,15 @@ Create a secret in your AWS account(s) Secrets Manager called `openai_secret` an
 #### Step 7: Update GenAI Gateway configuration
 Update ./config/gateway.conf with your parameters. 
 
-#### Step 8: Setup backend Terraform configuration
-Update Terraform environment variables (for example, ./terraform/conf/dev.conf) with the newly (from step 5) created S3 bucket.
+#### Step 8: Create/update backend Terraform configuration
+Update ./conf/dev.conf with the newly created S3 bucket.
 
 For example, bucket="851725374757-terraform-state"
+NOTE: If you end up changing accounts used and hit "ACCESS DENIED" errors for terraform init, the cause could be ".terraform" state may hold some information. Delete the .terraform file  (rm -rf .terraform) and rerun
 
+Update ./vars/dev.conf with the newly created S3 bucket.
 
-#### Step 9: Create GitLab environment
+#### Step 10: Create GitLab environment
 
 1. Go to Operate > Environments in your project.
 2. Select "New environment."
@@ -209,7 +210,7 @@ For example, bucket="851725374757-terraform-state"
 
 ![environment](diagrams/gitlab_environment.png)
 
-#### Step 10: Create GitLab variable
+#### Step 11: Create GitLab variable
 
 1. Go to Settings > CI/CD > Variables in your GitLab project.
 
@@ -223,7 +224,7 @@ For example, bucket="851725374757-terraform-state"
 | AWS_DEFAULT_REGION | dev          | No        | Yes       | AWS default region                              |
 | AWS_PIPELINE_DEPLOY_ROLE | dev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
 
-#### Step 11: Run GitLab pipeline
+#### Step 12: Run GitLab pipeline
 
 ##### Manual execution
 
@@ -333,6 +334,13 @@ To start uvicorn in debug mode, add reload and reload-dir options as below
 You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to your local GenAI Gateway at
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
+#### Step 7: Run Regression Tests
+You can run `regressiontests/deployment_tests.py` scipt which can make HTTP calls to either the local GenAI Gateway or the ECS cluster for all the supported LLM models. 
+
+```python deployment_test.py```
+
+Test name & response code will be recorded in regression.log file.
+
 ## ANALYTICS
 
 Upon running the crawlers which are created through terraform, every environment will have 2 Athena tables. One with all the confidential data like requests/prompts and responses/completions, and another with just the metrics. Role based authorization of this data is beyond the scope of this offerring. If required LakeFormation with LF tags is what is recommended. 
@@ -347,8 +355,7 @@ For usage calculations:
 To Browse persisted data:
 ![BrowsePersistedData](diagrams/MonthlyTransactions.png)
 
-It is also possible to use queries like below (Note: It generally works for > and < operations. Convert to date format for more complex date operations)
-```select * from genai_gateway_all_data_confidential_dev_firehose_new where cast(dt as bigint) > 20241001```
+
 
 ## Troubleshooting Schema Evolution issues
 In dev environments, deletion of older partitions is also an option which is rarely acceptable in production environments. 
@@ -359,7 +366,6 @@ By default Kinesis writes data out as json which is not ideal for schema evoluti
 Use the workaround technique provided in ![Troubleshooting/Workaround.sql](troubleshooting/SchemaEvolution/Workaround.sql)
 
 ## NEXT STEPS
-
 * Add API route for automated access token generation
 * Add rate limiting functionality 
 * Add central guardrail for Bedrock and external LLMs
@@ -368,7 +374,6 @@ Use the workaround technique provided in ![Troubleshooting/Workaround.sql](troub
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
 * Currently terraform/crawlers.tf has a bracket permission for glue_role_policy. This needs to be narrowed.
 * Use firehose file output formats to be parquet which supports schema evolution natively
-* Add Metricfilters with SNS configuration on Cloudwatch Logs.
 
 
 
