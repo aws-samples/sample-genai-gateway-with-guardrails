@@ -1,0 +1,231 @@
+openapi: 3.0.0
+info:
+  title: GenAI Gateway API
+  description: Central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring, auditing and analytics capabilities.
+  version: 1.0.0
+
+servers:
+  - url: https://your-gateway-domain.com
+    description: Production server
+  - url: https://localhost:9000
+    description: Local development server
+
+paths:
+  /streamprocess:
+    post:
+      summary: Generate streaming response
+      description: Generate response in streaming mode. The consumer will receive a stream of events.
+      parameters:
+        - name: appid
+          in: header
+          required: true
+          schema:
+            type: string
+          description: The application ID
+        - name: apitoken
+          in: header
+          required: true
+          schema:
+            type: string
+          description: The API token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayloadRequest'
+      responses:
+        '200':
+          description: Successful streaming response
+          content:
+            application/x-ndjson:
+              schema:
+                type: string
+        '400':
+          description: Bad Request
+        '401':
+          description: Unauthorized
+        '422':
+          description: Invalid Payload
+        '500':
+          description: Internal Server Error
+
+  /process:
+    post:
+      summary: Generate non-streaming response
+      description: Generate response in non-streaming mode. The consumer will receive the full response in one pass.
+      parameters:
+        - name: appid
+          in: header
+          required: true
+          schema:
+            type: string
+          description: The application ID
+        - name: apitoken
+          in: header
+          required: true
+          schema:
+            type: string
+          description: The API token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayloadRequest'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayloadResponse'
+        '400':
+          description: Bad Request
+        '401':
+          description: Unauthorized
+        '422':
+          description: Invalid Payload
+        '500':
+          description: Internal Server Error
+
+  /embed:
+    post:
+      summary: Generate embeddings
+      description: Vectorize the provided input. The consumer will receive the full response in one pass.
+      parameters:
+        - name: appid
+          in: header
+          required: true
+          schema:
+            type: string
+          description: The application ID
+        - name: apitoken
+          in: header
+          required: true
+          schema:
+            type: string
+          description: The API token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayloadRequest'
+      responses:
+        '200':
+          description: Successful embedding response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayloadResponse'
+        '400':
+          description: Bad Request
+        '401':
+          description: Unauthorized
+        '422':
+          description: Invalid Payload
+        '500':
+          description: Internal Server Error
+
+  /healthz:
+    get:
+      summary: Health check
+      description: Check if the service is healthy
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "OK"
+
+components:
+  schemas:
+    PayloadRequest:
+      type: object
+      required:
+        - requestid
+        - appid
+        - userid
+        - costcenter
+        - provider
+        - requestbody
+      properties:
+        requestid:
+          type: string
+          description: The request ID which must be a valid UUID
+          example: "2f35c4da-029a-4402-b5f0-2054c87b227a"
+        requestdatetime:
+          type: string
+          description: Request datetime in ISO format (optional)
+          example: "2024-07-23T18:29:17+0000"
+        appid:
+          type: string
+          description: The consumer application ID
+          example: "my_app_id"
+        userid:
+          type: string
+          description: The user ID
+          example: "user1"
+        costcenter:
+          type: string
+          description: The cost center of the consuming application
+          example: "12345"
+        provider:
+          type: string
+          enum: ["amazon-bedrock", "azure-openai", "openai"]
+          description: Name of the model vendor
+          example: "amazon-bedrock"
+        apicontext:
+          type: string
+          description: Type of vendor API being called (optional)
+          example: "chatcompletions"
+        requestbody:
+          type: object
+          description: Body of the request (format depends on provider)
+          additionalProperties: true
+
+    PayloadResponse:
+      type: object
+      properties:
+        transactionid:
+          type: string
+          description: The transaction ID
+          example: "4b065ee1-91cd-425b-8899-c33a21332c02"
+        transactionstartdate:
+          type: string
+          description: Transaction datetime
+          example: "2024-07-23T18:29:17+0000"
+        requestid:
+          type: string
+          description: The request ID
+          example: "2f35c4da029a4402b5f02054c87b227a"
+        requestdatetime:
+          type: string
+          description: Request datetime
+          example: "2024-07-23T18:29:17+0000"
+        appid:
+          type: string
+          description: The consumer application ID
+          example: "my_app_id"
+        userid:
+          type: string
+          description: The user ID
+          example: "user1"
+        costcenter:
+          type: string
+          description: The cost center
+          example: "12345"
+        provider:
+          type: string
+          description: Name of the model vendor
+          example: "amazon-bedrock"
+        responsebody:
+          type: object
+          description: JSON containing full response from the vendor
+          additionalProperties: true
