@@ -282,6 +282,8 @@ The script generates SSL certificates for secure communication, sets up authenti
 - ```ENV GATEWAY_METRICS="<kinesis stream which is meant to have only the metrics>"```
 - ```ENV AWS_REGION="<AWS region>"```
 - ```ENV OPENAI_SECRET='{"ApiKey":"<your value>","ApiBase":"<your value>"}'```
+- ```ENV GATEWAY_GUARDRAILS_IO='{SSM param /app/genai/gateway/$project_code-guardrails-map-$env for key io}'```
+- ```ENV GATEWAY_GUARDRAILS_PII='{SSM param /app/genai/gateway/$project_code-guardrails-map-$env for key pii}'```
 
 #### Step 2: Generate access tokens for GenAI Gateway
 Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. You can run `helper_scripts/generete_access_token.py` in your terminal. This will create a secret in AWS secrets Manager in your AWS account and populate it with API tokens (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
@@ -365,6 +367,12 @@ By default Kinesis writes data out as json which is not ideal for schema evoluti
 
 Use the workaround technique provided in ![Troubleshooting/Workaround.sql](troubleshooting/SchemaEvolution/Workaround.sql)
 
+## PUBLICATIONS
+
+|S.no|Title|Authors|Type|URL|
+|:---|:----|:------|:--|:---|
+|1|GenAI Gateway for Enterprise Customers|[Hasan Shojaei](https://phonetool.amazon.com/users/hsshojae), [Denys Novikov](https://phonetool.amazon.com/users/awsdenis), [Shyam Isukapalli](https://phonetool.amazon.com/users/isukapas), [Anuja Narwadkar](https://phonetool.amazon.com/users/nanuja), [Sunita Koppar](https://phonetool.amazon.com/users/skoppar)| APG|[APG link](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de)|
+
 ## NEXT STEPS
 * Add API route for automated access token generation
 * Add rate limiting functionality 
@@ -374,7 +382,3 @@ Use the workaround technique provided in ![Troubleshooting/Workaround.sql](troub
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
 * Currently terraform/crawlers.tf has a bracket permission for glue_role_policy. This needs to be narrowed.
 * Use firehose file output formats to be parquet which supports schema evolution natively
-
-
-
-
