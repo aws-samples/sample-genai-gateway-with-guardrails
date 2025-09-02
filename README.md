@@ -76,12 +76,9 @@ Details of the API contract are provided below.
 
 ## Deployment Guide
 
-### Deploying via GitLab Pipeline
-
 #### Assumptions:
 
-1. GitLab environment value is equal to the GitLab branch name (this can be changed based on customer preferences, but we will use this approach in our deployment instructions). For example, for deploying to the <b>dev</b> environment, GitLab <b>dev</b> branch is used.
-2. Deployment instructions in the readme includes steps for <b>dev</b> environment. Similar setps can be used for higher environments.
+1. Deployment instructions in the readme includes steps for <b>dev</b> environment. Similar setps can be used for higher environments.
 
 #### Step 1: Generate self signed certificate for ALB HTTPS listener
 Generate self signed certificate for ALB HTTPS listener by executing the following 2 commands:
@@ -103,53 +100,8 @@ Once created, the certificate and private key should be imported into AWS Certif
 
 Next, insert the generated certificate ID in the "acm_certificates" variable in `terraform/variables.tf` file. 
 
-#### Step 3: Create IAM role for GitLab Pipeline authentication
-###### NOTE: For troubleshooting, if you intend to run terraform apply from your local setup, you can skip step 3 and 4
-This step is only suitable for AWS employees deploying to their Isengard accounts. In customer engagements, this step needs to be replaced with customer's process for GitLab Pipeline authentication in order to use customer's GitLab runner. For each AWS account where you want to deploy the GenAI Gateway, create an IAM Role with the following Trust Relationships:
 
-```
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Sid": "Statement1",
-            "Effect": "Allow",
-            "Principal": {
-                "AWS": "arn:aws:iam::979517299116:role/gitlab-runners-prod"
-            },
-            "Action": [
-                "sts:AssumeRole",
-                "sts:TagSession"
-            ],
-            "Condition": {
-                "StringEquals": {
-                   'aws:PrincipalTag/GitLab:Group': <your-gitlab-group-name>
-                   'aws:PrincipalTag/GitLab:Project': <your-gitlab-project-name> 
-                }
-            }
-        }
-    ]
-}
-```
-
-Change <your-gitlab-group-name> to the name of your GitLab Group and <your-gitlab-project-name> to the name of your GitLab project. For example, if your GitLab project URL is https://gitlab.aws.dev/genai-artifacts/genai-gateway, then your IAM role condition should be:
-
-```
-"Condition": {
-                "StringEquals": {
-                    "aws:PrincipalTag/GitLab:Group": "genai-artifacts",
-                    "aws:PrincipalTag/GitLab:Project": "genai-gateway"
-                }
-            }
-```
-
-Make sure you specify both aws:PrincipalTag/GitLab:Group and aws:PrincipalTag/GitLab:Project conditions. If you only specify project name, other projects with the same name in other GitLab groups will be able to assume your role.
-
-AWS Credential Vendor uses this token to query the GitLab job that is running, the user who triggered it, and their permissions level to the project. Using this metadata, AWS Credential Vendor will then perform two sts:AssumeRole calls: One into the account 979517299116 (wwps-proserve-tsd-tooling+gitlab_runner_iam), an another using the 979517299116 account's credentials into the IAM Role you provide.
-
-There is no permissions assigned to the IAM role.
-
-#### Step 4: Create IAM role for Terraform deployment
+#### Step 3: Create IAM role for Terraform deployment
 
 For each AWS account where you want to deploy the GenAI Gateway, create an IAM Role with the following Trust Relationships:
 
@@ -173,9 +125,9 @@ For each AWS account where you want to deploy the GenAI Gateway, create an IAM R
 
 ```
 
-Replace ROLE_ARN with the GitLab Pipeline authentication role ARN you created in the previous step. Assign minimum required permissions to the deployment role, required only for AWS resource deployment.
+Replace ROLE_ARN with the role ARN that will be used with terraform. Assign minimum required permissions to this role for AWS resource deployment.
 
-#### Step 5: Create Amazon S3 bucket for Terraform state file
+#### Step 4: Create Amazon S3 bucket for Terraform state file
 
 For each AWS account where you want to deploy the GenAI Gateway, complete the following steps:
 
@@ -188,71 +140,27 @@ For each AWS account where you want to deploy the GenAI Gateway, complete the fo
 7. Under Bucket type, choose General purpose.
 8. For Bucket name, enter a name for your bucket.
 
-#### Step 6: Create secret for OpenAI API Key and API Base 
+#### Step 5: Create secret for OpenAI API Key and API Base 
 Create a secret in your AWS account(s) Secrets Manager called `openai_secret` and initialize it with `ApiKey` and `ApiBase` actual or dummy values. 
 
-#### Step 7: Update GenAI Gateway configuration
+#### Step 6: Update GenAI Gateway configuration
 Update ./config/gateway.conf with your parameters. 
 
-#### Step 8: Create/update backend Terraform configuration
+#### Step 7: Create/update backend Terraform configuration
 Update ./conf/dev.conf with the newly created S3 bucket.
 
-For example, bucket="851725374757-terraform-state"
+For example, bucket="XXXXXXXXXX-terraform-state"
 NOTE: If you end up changing accounts used and hit "ACCESS DENIED" errors for terraform init, the cause could be ".terraform" state may hold some information. Delete the .terraform file  (rm -rf .terraform) and rerun
 
 Update ./vars/dev.conf with the newly created S3 bucket.
 
-#### Step 10: Create GitLab environment
-
-1. Go to Operate > Environments in your project.
-2. Select "New environment."
-3. Name it and hit Save
-
-![environment](diagrams/gitlab_environment.png)
-
-#### Step 11: Create GitLab variable
-
-1. Go to Settings > CI/CD > Variables in your GitLab project.
-
-2. Create the following variables for each GitLab environment:
-
-
-| Field    | Environments                     | Protected | Expanded | Description                                     |
-|----------|---------------------------|-----------|-----------|-------------------------------------------------|
-| AWS_ACCOUNT_ID      | dev          | No        | Yes       | IAM role arn for GitLab pipeline authentication |
-| AWS_CREDS_TARGET_ROLE | dev          | Yes       | Yes       | GitLab pipeline authentication role ARN         |
-| AWS_DEFAULT_REGION | dev          | No        | Yes       | AWS default region                              |
-| AWS_PIPELINE_DEPLOY_ROLE | dev          | Yes       | Yes       | IAM role arn for Terraform deployment           |
-
-#### Step 12: Run GitLab pipeline
-
 ##### Manual execution
 
-1. Go to Build > Pipelines.
-2. Specify branch name and hit Run Pipline
-
-##### Automatic execution
-
-After each GitLab commit or merge into the target branch (e.g., dev), GitLab pipline for the corresponding environment (e.g., dev) will be triggered automatically.
-
-The GitLab pipeline flow can be seen in the following image with stage descriptions in the subsequent table:
-
-![flow](diagrams/gitlab_pipeline_flow.png)
-
-| Stage name               | Description                              |
-|--------------------------|------------------------------------------|
-| tf-plan           | Run Terraform Plan                  |
-| tf-apply-ecr    | Create Amazon ECR repository             |
-| docker-build      | Build Docker Image  |
-| docker-push      | Push Docker Image to Amazon ECR repository |
-| tf-apply | Run Terraform Apply to provision resources                |
-
-GitLab pipeline stages are sequential.
-
-After the pipleine has successfully run, go to EC2/Load Balancing console and copy the DNS name of the `genai-gateway-<env>-alb`load balancer. This is the URL that consumers can use to make HTTPS calls to the GenAI Gateway. 
+1. terraform plan
+2. terraform deploy
 
 
-#### Step 13: Auth Token Generation for Consumers
+#### Step 8: Auth Token Generation for Consumers
 Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. As the admin, you can run `helper_scripts/generete_access_token.py` in your terminal to create/update the secret in AWS Secrets Manager and populate it with API tokens for each consuming application/user (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when consumers want to call the GenAI Gateway, they need to provide the token in their HTTPS request header. Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples. 
 
 ## LOCAL SETUP
