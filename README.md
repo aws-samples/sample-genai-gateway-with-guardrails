@@ -1,7 +1,7 @@
 # GenAI Gateway
 GenAI Gateway is a central, scalable and secure gateway to AWS-hosted and external LLMs with monitoring,auditing and analytics capabilities. The architecture diagram is depicted below:
 
-![architecture](diagrams/genai-gateway-architecture.png)
+![](diagrams/genai-gateway-architecture.drawio.png)
 
 The GenAI Gateway leverages: 
 - Nginx to provide maximum performance and stability of the application by load balancing requests within each container
@@ -366,12 +366,6 @@ By default Kinesis writes data out as json which is not ideal for schema evoluti
 ```HIVE_PARTITION_SCHEMA_MISMATCH: There is a mismatch between the table and partition schemas. The types are incompatible and cannot be coerced. The column 'promptokens' in table 'genai-gateway_dev_db.genai_gateway_all_data_confidential_dev_firehose' is declared as type 'int', but partition 'trn_dt=20240812/app_id=admin' declared column 'streaming' as type 'boolean'.```
 
 Use the workaround technique provided in ![Troubleshooting/Workaround.sql](troubleshooting/SchemaEvolution/Workaround.sql)
-
-## PUBLICATIONS
-
-|S.no|Title|Authors|Type|URL|
-|:---|:----|:------|:--|:---|
-|1|GenAI Gateway for Enterprise Customers|[Hasan Shojaei](https://phonetool.amazon.com/users/hsshojae), [Denys Novikov](https://phonetool.amazon.com/users/awsdenis), [Shyam Isukapalli](https://phonetool.amazon.com/users/isukapas), [Anuja Narwadkar](https://phonetool.amazon.com/users/nanuja), [Sunita Koppar](https://phonetool.amazon.com/users/skoppar)| APG|[APG link](https://apg-library.amazonaws.com/content/5620c1ff-4af8-4637-a292-6883ade590de)|
 
 ## NEXT STEPS
 * Add API route for automated access token generation
