@@ -29,7 +29,7 @@ WITH SERDEPROPERTIES (
 )
 STORED AS INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat'
 OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
-LOCATION 's3://851725374757-genai-gateway-dev/genai-gateway_all_data_confidential_dev_firehose/'
+LOCATION 's3://XXXXXXXXXXXX-genai-gateway-dev/genai-gateway_all_data_confidential_dev_firehose/'
 TBLPROPERTIES ('has_encrypted_data'='false');
 
 
@@ -59,9 +59,9 @@ WITH SERDEPROPERTIES (
 )
 STORED AS INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat'
 OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
-LOCATION 's3://851725374757-genai-gateway-dev/genai-gateway_metrics_dev_firehose/'
+LOCATION 's3://XXXXXXXXXXXX-genai-gateway-dev/genai-gateway_metrics_dev_firehose/'
 TBLPROPERTIES ('has_encrypted_data'='false');
 
 
-msck repair table genai_gateway_all_data_confidential_dev_firehose_new 
-msck repair table genai_gateway_metrics_dev_firehose_new
+msck repair table genai_gateway_all_data_confidential_dev_firehose_new;
+msck repair table genai_gateway_metrics_dev_firehose_new;
