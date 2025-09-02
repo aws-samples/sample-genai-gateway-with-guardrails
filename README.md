@@ -18,8 +18,8 @@ The GenAI Gateway leverages:
 - Amazon S3 for persisting requests and responses at the transaction level (for compliance), in addition to transaction metadata/metrics (e.g., token counts) for analytics and charge back
 - AWS Glue crawler and Amazon Athena for exposing SQL table of transaction metadata for analytics and charge back
 - Amazon Bedrock LLMs
+- Amazon Bedrock Guardrails for centralized governance and safeguard for both Amazon Bedrock and other third party LLMs.
 - Terraform for resource provisioning
-- GitLab Pipeline for CI/CD
 
 ## API Contract
 
@@ -440,7 +440,6 @@ msck repair table genai_gateway_metrics_dev_firehose_new;
 ## NEXT STEPS
 * Add API route for automated access token generation
 * Add rate limiting functionality 
-* Add central guardrail for Bedrock and external LLMs
 * Enabling Amazon CloudWatch error logging on Firehose
 * Setup Event based crawling on incoming data for Glue crawlers to avoid recrawling all the data everytime the crawler runs
 * Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
