@@ -177,7 +177,15 @@ Then test the gateway:
 python test/gateway_bedrock_tests.py
 ```
 
-Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples. 
+Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples.
+
+**Successful Test Examples:**
+
+*Client-side test execution in IDE terminal:*
+![Client Test](diagrams/gw-test-in-ide-terminal.png)
+
+*Server-side ECS logs showing successful invocation:*
+![Server Logs](diagrams/Successful-gw-invocation-tests-cwlogs.png) 
 
 ## LOCAL SETUP
 
