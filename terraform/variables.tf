@@ -63,6 +63,7 @@ variable "acm_certificates" {
 variable "image_id" {
   description = "Image id. Value will be derived from commit id"
   type        = string
+  default     = "latest"
 }
 
 # variable "kinesis_streams" {

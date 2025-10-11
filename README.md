@@ -153,12 +153,15 @@ Update ![./terraform/conf/dev.conf](./terraform/conf/dev.conf) with the newly cr
 For example, bucket="XXXXXXXXXX-terraform-state"
 NOTE: If you end up changing accounts used and hit "ACCESS DENIED" errors for terraform init, the cause could be ".terraform" state may hold some information. Delete the .terraform file  (rm -rf .terraform) and rerun
 
-Update ./vars/dev.conf with the newly created S3 bucket.
 
 ##### Manual execution
+In your terminal where you plan to run terraform setup from, ensure you have AWS credentials in the environment variable.
+Verify valid access credentials and tokens with ```aws sts get-caller-identity```
 
-1. terraform plan
-2. terraform deploy
+cd terraform
+1. terraform init -backend-config=conf/dev.conf
+2. terraform plan
+3. terraform apply -auto-approve
 
 
 #### Step 8: Auth Token Generation for Consumers
