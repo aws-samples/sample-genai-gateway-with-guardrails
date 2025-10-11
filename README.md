@@ -158,23 +158,15 @@ export GATEWAY_TOKEN="<token_value_from_app_token_mapping.json>"
 
 #### Testing the Gateway
 
-Before running tests, update `test/gateway_bedrock_tests.py`:
-
-1. **Update the URL** with the ALB DNS name from `./verify.sh` output:
-   ```python
-   url = f"https://your-alb-dns-name/{route}"
-   ```
-
-2. **Update appid and apitoken** to match entries from `helper_scripts/app_token_mapping.json`:
-   ```python
-   appid = "admin"  # or user1, user2, user3
-   apitoken = os.environ.get("GATEWAY_TOKEN")  # token for the chosen appid
-   ```
-
-Then test the gateway:
+The test scripts automatically discover the ALB DNS name from your AWS account. Simply set your API token and run the tests:
 
 ```bash
+# Set your API token from the generated mapping
+export GATEWAY_TOKEN="<token_value_from_app_token_mapping.json>"
+
+# Run the tests (no URL configuration needed)
 python test/gateway_bedrock_tests.py
+python test/gateway_openai_tests.py
 ```
 
 Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples.
