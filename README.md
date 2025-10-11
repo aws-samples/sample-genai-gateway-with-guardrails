@@ -142,12 +142,13 @@ For each AWS account where you want to deploy the GenAI Gateway, complete the fo
 
 #### Step 5: Create secret for OpenAI API Key and API Base 
 Create a secret in your AWS account(s) Secrets Manager called `openai_secret` and initialize it with `ApiKey` and `ApiBase` actual or dummy values. 
+![AWS secrets manager](diagrams/sample-geni-gateway-openaisecret.png)
 
 #### Step 6: Update GenAI Gateway configuration
-Update ./config/gateway.conf with your parameters. 
+Update ![./config/gateway.conf](./config/gateway.conf) with your parameters. 
 
 #### Step 7: Create/update backend Terraform configuration
-Update ./conf/dev.conf with the newly created S3 bucket.
+Update ![./conf/dev.conf](./conf/dev.conf) with the newly created S3 bucket.
 
 For example, bucket="XXXXXXXXXX-terraform-state"
 NOTE: If you end up changing accounts used and hit "ACCESS DENIED" errors for terraform init, the cause could be ".terraform" state may hold some information. Delete the .terraform file  (rm -rf .terraform) and rerun
@@ -161,7 +162,7 @@ Update ./vars/dev.conf with the newly created S3 bucket.
 
 
 #### Step 8: Auth Token Generation for Consumers
-Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. As the admin, you can run `helper_scripts/generete_access_token.py` in your terminal to create/update the secret in AWS Secrets Manager and populate it with API tokens for each consuming application/user (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when consumers want to call the GenAI Gateway, they need to provide the token in their HTTPS request header. Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples. 
+Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. As the admin, you can run `helper_scripts/generate_access_token.py` in your terminal to create/update the secret in AWS Secrets Manager and populate it with API tokens for each consuming application/user (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when consumers want to call the GenAI Gateway, they need to provide the token in their HTTPS request header. Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples. 
 
 ## LOCAL SETUP
 
