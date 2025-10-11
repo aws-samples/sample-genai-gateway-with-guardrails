@@ -161,7 +161,7 @@ Verify valid access credentials and tokens with ```aws sts get-caller-identity``
 cd terraform
 1. terraform init -backend-config=conf/dev.conf
 2. terraform plan
-3. terraform apply -auto-approve
+3. terraform apply -var-file="vars/dev.tfvars" -auto-approve
 
 
 #### Step 8: Auth Token Generation for Consumers
