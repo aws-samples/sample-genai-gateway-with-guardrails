@@ -10,16 +10,10 @@ WORKDIR /opt/app
 COPY requirements.txt .
 RUN python3 -m venv .venv
 ENV PATH=".venv/bin:$PATH"
-RUN source .venv/bin/activate
-#RUN pip install --only-binary=:all: gevent==24.2.1
-RUN pip install -r requirements.txt
-RUN ls -ltr .venv/bin
-RUN echo "lets print working directory contents"
-RUN ls -al /opt/app
-RUN ls -al /opt/app/.venv/bin
-RUN echo "Gunicorn where are you?"
-RUN which gunicorn
-COPY . .
+RUN pip install -r requirements.txt && rm -rf ~/.cache/pip
+COPY src/ ./src/
+COPY config/ ./config/
+COPY *.sh *.conf *.py ./
 EXPOSE 8443
 RUN chmod +x *.sh
 ENTRYPOINT ["sh", "./docker-entrypoint.sh"]

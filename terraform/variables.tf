@@ -56,8 +56,8 @@ variable "kinesis_streams" {
 variable "acm_certificates" {
   description = "ACM Certificates for the gateway"
   type        = map(string)
-  #default     = { "us-east-1" = "e81cb643-dede-4a27-b33a-1aa9e1430c53", "us-west-2" = "c107a066-3cc0-49f0-9df9-411253e3ca0f" }
-  default     = { "us-east-1" = "e81cb643-dede-4a27-b33a-1aa9e1430c53", "us-west-2" = "c107a066-3cc0-49f0-9df9-411253e3ca0f" }  
+  #default     = { "us-east-1" = "d55e3c3a-cf2e-4936-890d-3adfb3f1f620", "us-west-2" = "c107a066-3cc0-49f0-9df9-411253e3ca0f" }
+  default     = { "us-east-1" = "d55e3c3a-cf2e-4936-890d-3adfb3f1f620", "us-west-2" = "c107a066-3cc0-49f0-9df9-411253e3ca0f" }  
 }
 
 variable "image_id" {

@@ -82,7 +82,9 @@ terraform apply -target=aws_ecr_repository.ecr_repo -var-file="vars/dev.tfvars" 
 # Step 4: Build and push Docker image
 echo "Building and pushing Docker image..."
 cd ..
-docker build -t ${PROJECT_CODE} .
+# Clean up Docker to free space
+docker system prune -f
+docker build --platform linux/amd64 -t ${PROJECT_CODE} .
 
 # ECR login
 aws ecr get-login-password --region ${REGION} | docker login --username AWS --password-stdin ${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com

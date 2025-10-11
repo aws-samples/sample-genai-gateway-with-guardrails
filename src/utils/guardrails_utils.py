@@ -105,22 +105,32 @@ async def get_guardrail_latest_version(guardrail_id: str) -> str:
     Returns:
     str: guardrail version as string
     """
+    # Return DRAFT if guardrail_id is empty or None
+    if not guardrail_id or guardrail_id.strip() == "":
+        logger.warning(f"Empty guardrail_id provided, returning DRAFT")
+        return "DRAFT"
+        
+    latest_version = 0  # Initialize with default value
     try:
         bedrock_client = boto3.client("bedrock", config=CONFIG)
         # get guardrail:
         guardrails = bedrock_client.list_guardrails(guardrailIdentifier=guardrail_id)
         # get latest version:
-        latest_version = max(
-            0 if guardrail["version"] == "DRAFT" else int(guardrail["version"])
-            for guardrail in guardrails["guardrails"]
-        )
+        if guardrails.get("guardrails"):
+            latest_version = max(
+                0 if guardrail["version"] == "DRAFT" else int(guardrail["version"])
+                for guardrail in guardrails["guardrails"]
+            )
     except (botocore.exceptions.ClientError, Exception) as err:
-        if err.response["Error"]["Code"] == "ResourceNotFoundException":
+        logger.error(f"Error getting guardrail version for {guardrail_id}: {err}")
+        if hasattr(err, 'response') and err.response.get("Error", {}).get("Code") == "ResourceNotFoundException":
             raise ValueError(
                 f"Invalid guardrail identifier value passed {guardrail_id}!"
             )
         else:
             logger.exception(err)
+            # Return DRAFT on any error
+            return "DRAFT"
     return "DRAFT" if latest_version == 0 else str(latest_version)
 
 

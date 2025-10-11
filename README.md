@@ -77,14 +77,33 @@ Details of the API contract are provided below.
 ## Deployment Guide
 
 #### Prerequisites:
-- AWS CLI configured with appropriate credentials
+- AWS CLI installed
 - Docker installed and running
 - Terraform installed
 
+#### AWS Credentials Setup
+
+Before running the deployment script, configure your AWS credentials:
+
+```bash
+# Option 1: Configure AWS CLI with your credentials
+aws configure
+
+# Option 2: Set environment variables
+export AWS_ACCESS_KEY_ID="your-access-key"
+export AWS_SECRET_ACCESS_KEY="your-secret-key"
+export AWS_DEFAULT_REGION="us-east-1"
+
+# Option 3: Use AWS profile
+export AWS_PROFILE="your-profile-name"
+
+# Verify credentials work
+aws sts get-caller-identity
+```
+
 #### Automated Deployment
 
-The `deploy.sh` script automates the entire deployment process. Simply run:
-
+Run the automated deployment:
 ```bash
 ./deploy.sh
 ```
