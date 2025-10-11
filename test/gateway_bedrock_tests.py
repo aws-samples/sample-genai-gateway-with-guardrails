@@ -8,8 +8,8 @@ import os
 # route for the gateway endpoint
 route = "process"  # "streamprocess" #"embed" #
 # url = f"https://localhost:9000/{route}"
-url = f"https://0.0.0.0:9000/{route}"
-# url=f"https://genai-gateway-dev-alb-561535603.us-east-1.elb.amazonaws.com/{route}" #dev
+#url = f"https://0.0.0.0:9000/{route}"
+url=f"https://genai-gateway-dev-alb-1555390508.us-east-1.elb.amazonaws.com/{route}" #dev
 # url=f"https://genai-gateway-qa-alb-1556957870.us-west-2.elb.amazonaws.com/{route}" #qa
 appid = "admin"
 apitoken = os.environ.get("GATEWAY_TOKEN")
@@ -124,9 +124,12 @@ async def get_event():
                             fp.write(json.dumps(result))
                         print(f"Response {i}: {result.get('responsebody')}")
                 else:
-                    print(
-                        f"Error: {response.status}, rootcause is {await response.json()}"
-                    )
+                    try:
+                        error_msg = await response.json()
+                        print(f"Error: {response.status}, rootcause is {error_msg}")
+                    except:
+                        error_text = await response.text()
+                        print(f"Error: {response.status}, rootcause is {error_text[:500]}")
 
 
 async def main():

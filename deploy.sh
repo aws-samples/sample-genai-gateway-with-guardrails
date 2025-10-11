@@ -69,6 +69,10 @@ sed -i.bak "s/\"us-east-1\" = \"[^\"]*\"/\"us-east-1\" = \"$CERT_ID\"/" terrafor
 echo "Creating secrets..."
 aws secretsmanager create-secret --name openai_secret --secret-string '{"ApiKey":"dummy","ApiBase":"dummy"}' || echo "Secret already exists"
 
+# Step 2.1: Create SSM parameter for guardrails map if it doesn't exist
+echo "Creating SSM parameter for guardrails map..."
+aws ssm put-parameter --name "/app/genai/gateway/${PROJECT_CODE}-guardrails-map-${ENVIRONMENT}" --value '{"io":"","pii":""}' --type "String" --overwrite || echo "SSM parameter already exists"
+
 # Step 3: Deploy infrastructure (ECR first)
 echo "Deploying ECR repository..."
 cd terraform
@@ -87,9 +91,21 @@ aws ecr get-login-password --region ${REGION} | docker login --username AWS --pa
 docker tag ${PROJECT_CODE}:latest ${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com/${PROJECT_CODE}-repo-${ENVIRONMENT}:${IMAGE_TAG}
 docker push ${ACCOUNT_ID}.dkr.ecr.${REGION}.amazonaws.com/${PROJECT_CODE}-repo-${ENVIRONMENT}:${IMAGE_TAG}
 
-# Step 5: Deploy remaining infrastructure
-echo "Deploying remaining infrastructure..."
+# Step 5: Deploy VPC and networking first
+echo "Deploying VPC and networking..."
 cd terraform
+terraform apply -target=module.vpc -var-file="vars/dev.tfvars" -auto-approve || echo "VPC deployment had issues but continuing..."
+
+# Step 6: Deploy ALB and security groups
+echo "Deploying ALB and security groups..."
+terraform apply -target=aws_security_group.alb_sg -target=aws_lb.terrform-genai -var-file="vars/dev.tfvars" -auto-approve || echo "ALB deployment had issues but continuing..."
+
+# Step 7: Deploy remaining infrastructure
+echo "Deploying remaining infrastructure..."
 terraform apply -var-file="vars/dev.tfvars" -var="image_id=${IMAGE_TAG}" -auto-approve || echo "Some resources failed but continuing..."
+
+# Step 8: Update ECS service to restart tasks with new health check settings
+echo "Restarting ECS service to apply health check changes..."
+aws ecs update-service --cluster "IaCgenaigatewayecs-${PROJECT_CODE}-${ENVIRONMENT}" --service webapp-service --force-new-deployment || echo "Service update failed but continuing..."
 
 echo "Deployment complete!"

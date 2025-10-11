@@ -1,11 +1,10 @@
 import uuid
-import yaml
 import json
 import os
-import boto3 
-from src.controllers.gatewayconfig import GatewayConfig
+import boto3
 
-authorization_map = GatewayConfig.get("authorizationconf")['genaigateway_access_list']
+# Use environment variable or default secret name
+authorization_map = os.environ.get('AUTHORIZATION_MAP', 'genai-gateway_access_list_dev')
 
 current_dir = os.path.dirname(os.path.realpath(__file__))
 secrets_manager = boto3.client('secretsmanager')
@@ -42,7 +41,8 @@ if __name__ == '__main__':
             try:
                 secret_if_exists = secrets_manager.get_secret_value(SecretId=authorization_map)
                 existing_tokens = json.loads(secret_if_exists['SecretString'])
-                merged_tokens = {**existing_tokens, **tokenlst} #merge tokens
+                new_tokens = json.loads(tokenlst)
+                merged_tokens = {**existing_tokens, **new_tokens}
                 tokenlst = json.dumps(merged_tokens)
                 secrets_manager.update_secret(SecretId=authorization_map, SecretString=tokenlst)
                 print("Updated secret")
@@ -52,5 +52,6 @@ if __name__ == '__main__':
                    Name=authorization_map,
                    SecretString=tokenlst
                 )
+            print(f"Tokens generated for apps: {list(json.loads(tokenlst).keys())}")
     except Exception as e:
         print(f"Error: {e}")        
