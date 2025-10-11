@@ -140,28 +140,27 @@ For each AWS account where you want to deploy the GenAI Gateway, complete the fo
 7. Under Bucket type, choose General purpose.
 8. For Bucket name, enter a name for your bucket.
 
-#### Step 5: Create secret for OpenAI API Key and API Base 
-Create a secret in your AWS account(s) Secrets Manager called `openai_secret` and initialize it with `ApiKey` and `ApiBase` actual or dummy values. 
+#### Step 5: Create secret for OpenAI API Key and API Base [Skip if OpenAI usage is not needed]
+Create a secret in your AWS account(s) Secrets Manager called `openai_secret` and initialize it with `ApiKey` and `ApiBase` . If you do not plan to use OpenAI yet, the deployment script will create dummy values for you.  
 ![AWS secrets manager](diagrams/sample-geni-gateway-openaisecret.png)
 
 #### Step 6: Update GenAI Gateway configuration
 Update ![./config/gateway.conf](./config/gateway.conf) with your parameters. 
 
-#### Step 7: Create/update backend Terraform configuration
+#### Step 7: Create/update backend Terraform configuration and run deploy.sh script
 Update ![./terraform/conf/dev.conf](./terraform/conf/dev.conf) with the newly created S3 bucket.
 
 For example, bucket="XXXXXXXXXX-terraform-state"
 NOTE: If you end up changing accounts used and hit "ACCESS DENIED" errors for terraform init, the cause could be ".terraform" state may hold some information. Delete the .terraform file  (rm -rf .terraform) and rerun
 
-
-##### Manual execution
 In your terminal where you plan to run terraform setup from, ensure you have AWS credentials in the environment variable.
 Verify valid access credentials and tokens with ```aws sts get-caller-identity```
 
-cd terraform
-1. terraform init -backend-config=conf/dev.conf
-2. terraform plan
-3. terraform apply -var-file="vars/dev.tfvars" -auto-approve
+For your convenience, a deployment script![./deploy.sh](./deploy.sh)has been provided which performs the below steps:
+    Step 1: Create secrets if they don't exist
+    Step 2: Deploy infrastructure (ECR first)
+    Step 3: Build and push Docker image
+    Step 4: Deploy remaining infrastructure
 
 
 #### Step 8: Auth Token Generation for Consumers
