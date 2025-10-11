@@ -148,7 +148,7 @@ Create a secret in your AWS account(s) Secrets Manager called `openai_secret` an
 Update ![./config/gateway.conf](./config/gateway.conf) with your parameters. 
 
 #### Step 7: Create/update backend Terraform configuration
-Update ![./conf/dev.conf](./conf/dev.conf) with the newly created S3 bucket.
+Update ![](./terraform/conf/dev.conf) with the newly created S3 bucket.
 
 For example, bucket="XXXXXXXXXX-terraform-state"
 NOTE: If you end up changing accounts used and hit "ACCESS DENIED" errors for terraform init, the cause could be ".terraform" state may hold some information. Delete the .terraform file  (rm -rf .terraform) and rerun
