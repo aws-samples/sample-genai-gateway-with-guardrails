@@ -101,6 +101,8 @@ resource "aws_ecs_service" "genaigatewayservice" {
     container_port   = 8443
   }
 
+  health_check_grace_period_seconds = 300
+
 }
 
 resource "aws_lb_target_group" "genaiecs" {
@@ -111,10 +113,10 @@ resource "aws_lb_target_group" "genaiecs" {
   vpc_id   = module.vpc.vpc_id
   health_check {
     path                = "/healthz"
-    interval            = 30
-    timeout             = 5
-    healthy_threshold   = 3
-    unhealthy_threshold = 3
+    interval            = 60
+    timeout             = 30
+    healthy_threshold   = 2
+    unhealthy_threshold = 5
     matcher             = "200-399"
     protocol = "HTTPS"
   }

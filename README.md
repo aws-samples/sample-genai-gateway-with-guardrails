@@ -76,92 +76,108 @@ Details of the API contract are provided below.
 
 ## Deployment Guide
 
-#### Assumptions:
+#### Prerequisites:
+- AWS CLI installed
+- Docker installed and running
+- Terraform installed
 
-1. Deployment instructions in the readme includes steps for <b>dev</b> environment. Similar setps can be used for higher environments.
+#### AWS Credentials Setup
 
-#### Step 1: Generate self signed certificate for ALB HTTPS listener
-Generate self signed certificate for ALB HTTPS listener by executing the following 2 commands:
-- ```openssl genrsa 2048 > gateway-private-key.pem```
-- ```openssl req -new -x509 -nodes -sha256 -days 365 -key gateway-private-key.pem -outform PEM -out gateway-certificate.pem```
+Before running the deployment script, configure your AWS credentials:
 
-When prompted, ensure you provide the necessary details:
-- Country Name (2 letter code): US
-- State or Province Name (full name): E.g., California
-- Locality Name (e.g., city): Los Angeles
-- Organization Name (e.g., company): e.g., Internet Widgits Pty Ltd
-- Organizational Unit Name (e.g., section): Human Resources
-- Common Name (e.g., server FQDN or YOUR name): *.amazonaws.com
-- Email Address: alias@amazon.com
+```bash
+# Option 1: Configure AWS CLI with your credentials
+aws configure
 
-#### Step 2: Import SSL certificate into AWS Certificate Manager
-Once created, the certificate and private key should be imported into AWS Certificate Manager by running. Note: Change the region in the below command as per your env:
-- ```aws acm import-certificate --certificate fileb://gateway-certificate.pem --private-key fileb://gateway-private-key.pem --region "us-east-1"```
+# Option 2: Set environment variables
+export AWS_ACCESS_KEY_ID="your-access-key"
+export AWS_SECRET_ACCESS_KEY="your-secret-key"
+export AWS_DEFAULT_REGION="us-east-1"
 
-Next, insert the generated certificate ID in the "acm_certificates" variable in `terraform/variables.tf` file. 
+# Option 3: Use AWS profile
+export AWS_PROFILE="your-profile-name"
 
-
-#### Step 3: Create IAM role for Terraform deployment
-
-For each AWS account where you want to deploy the GenAI Gateway, create an IAM Role with the following Trust Relationships:
-
-```
-{
-    "Version": "2012-10-17",
-    "Statement": [
-        {
-            "Sid": "Statement1",
-            "Effect": "Allow",
-            "Principal": {
-                "AWS": "<b>ROLE_ARN</b>"
-            },
-            "Action": [
-                "sts:AssumeRole",
-                "sts:TagSession"
-            ]
-        }
-    ]
-}
-
+# Verify credentials work
+aws sts get-caller-identity
 ```
 
-Replace ROLE_ARN with the role ARN that will be used with terraform. Assign minimum required permissions to this role for AWS resource deployment.
+#### Automated Deployment
 
-#### Step 4: Create Amazon S3 bucket for Terraform state file
+Run the automated deployment:
+```bash
+./deploy.sh
+```
 
-For each AWS account where you want to deploy the GenAI Gateway, complete the following steps:
+**What deploy.sh does:**
+1. **Creates S3 bucket** for Terraform state with format `{ACCOUNT_ID}-terraform-state`
+2. **Creates IAM role** for Terraform deployment with PowerUserAccess policy
+3. **Updates Terraform backend** configuration automatically
+4. **Generates SSL certificate** using OpenSSL with predefined settings
+5. **Imports certificate to ACM** and updates Terraform variables automatically
+6. **Creates Secrets Manager secret** `openai_secret` with dummy values
+7. **Deploys ECR repository** first to prepare for Docker image
+8. **Builds and pushes Docker image** to ECR
+9. **Deploys VPC and networking** components
+10. **Deploys ALB and security groups** for load balancing
+11. **Deploys remaining infrastructure** including ECS, Bedrock Guardrails, and supporting resources
 
-1. Sign in to the AWS Management Console and open the Amazon S3 console at https://console.aws.amazon.com/s3/.
-2. In the navigation bar on the top of the page, choose the name of the currently displayed AWS Region. Next, choose the Region in which you want to create a bucket.
-3. In the left navigation pane, choose Buckets.
-4. Choose Create bucket.
-5. The Create bucket page opens.
-6. Under General configuration, view the AWS Region where your bucket will be created.
-7. Under Bucket type, choose General purpose.
-8. For Bucket name, enter a name for your bucket.
+The script handles existing resources gracefully and continues deployment even if some resources already exist.
 
-#### Step 5: Create secret for OpenAI API Key and API Base 
-Create a secret in your AWS account(s) Secrets Manager called `openai_secret` and initialize it with `ApiKey` and `ApiBase` actual or dummy values. 
+#### Deployment Verification
 
-#### Step 6: Update GenAI Gateway configuration
-Update ./config/gateway.conf with your parameters. 
+After deployment, run the verification script to ensure all resources are created successfully:
 
-#### Step 7: Create/update backend Terraform configuration
-Update ./conf/dev.conf with the newly created S3 bucket.
+```bash
+./verify.sh
+```
 
-For example, bucket="XXXXXXXXXX-terraform-state"
-NOTE: If you end up changing accounts used and hit "ACCESS DENIED" errors for terraform init, the cause could be ".terraform" state may hold some information. Delete the .terraform file  (rm -rf .terraform) and rerun
+**What verify.sh checks:**
+- S3 bucket for Terraform state
+- IAM role for Terraform deployment
+- ACM certificate
+- Secrets Manager secret
+- SSM parameter for guardrails
+- ECR repository and Docker image
+- VPC and networking components
+- ECS cluster and service status
+- Application Load Balancer and DNS endpoint
 
-Update ./vars/dev.conf with the newly created S3 bucket.
+#### Auth Token Generation for Consumers
+Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. As the admin, you can run the token generation script to create/update the secret in AWS Secrets Manager and populate it with API tokens for each consuming application/user (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when consumers want to call the GenAI Gateway, they need to provide the token in their HTTPS request header.
 
-##### Manual execution
+```bash
+pip install -r requirements.txt
+python helper_scripts/generate_access_token.py
+```
 
-1. terraform plan
-2. terraform deploy
+After generating tokens, check the generated token mapping in `helper_scripts/app_token_mapping.json` and export one of the token values:
 
+```bash
+export GATEWAY_TOKEN="<token_value_from_app_token_mapping.json>"
+```
 
-#### Step 8: Auth Token Generation for Consumers
-Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. As the admin, you can run `helper_scripts/generete_access_token.py` in your terminal to create/update the secret in AWS Secrets Manager and populate it with API tokens for each consuming application/user (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when consumers want to call the GenAI Gateway, they need to provide the token in their HTTPS request header. Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples. 
+#### Testing the Gateway
+
+The test scripts automatically discover the ALB DNS name from your AWS account. Simply set your API token and run the tests:
+
+```bash
+# Set your API token from the generated mapping
+export GATEWAY_TOKEN="<token_value_from_app_token_mapping.json>"
+
+# Run the tests (no URL configuration needed)
+python test/gateway_bedrock_tests.py
+python test/gateway_openai_tests.py
+```
+
+Please see `test/gateway_bedrock_tests.py` or `test/gateway_openai_tests.py` for examples.
+
+**Successful Test Examples:**
+
+*Client-side test execution in IDE terminal:*
+![Client Test](diagrams/gw-test-in-ide-terminal.png)
+
+*Server-side ECS logs showing successful invocation:*
+![Server Logs](diagrams/Successful-gw-invocation-tests-cwlogs.png) 
 
 ## LOCAL SETUP
 
@@ -194,9 +210,12 @@ The script generates SSL certificates for secure communication, sets up authenti
 - ```ENV GATEWAY_GUARDRAILS_PII='{SSM param /app/genai/gateway/$project_code-guardrails-map-$env for key pii}'```
 
 #### Step 2: Generate access tokens for GenAI Gateway
-Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. You can run `helper_scripts/generete_access_token.py` in your terminal. This will create a secret in AWS secrets Manager in your AWS account and populate it with API tokens (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
+Access to GenAI Gateway is managed through API tokens that are stored in AWS Secrets Manager. You can run the token generation script to create a secret in AWS Secrets Manager in your AWS account and populate it with API tokens (e.g., for demo consumers: admin, user1, user2, user3). You will need to complete this step only once. Later when you want to consume the deployed GenAI Gateway, you need to provide the token in your HTTPS request. Therefore, export one of the secret values as an environment variable:
 
-```export GATEWAY_TOKEN="<token mapped to the appid in secrets manager>"```
+```bash
+python helper_scripts/generate_access_token.py
+export GATEWAY_TOKEN="<token mapped to the appid in secrets manager>"
+```
 
 #### Step 3a: Option - Using Docker image
 

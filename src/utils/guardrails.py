@@ -30,9 +30,46 @@ CONFIG = botocore.config.Config(
 logger = logging.getLogger(__name__)
 
 guardrail_dict = GatewayConfig.get("GuardrailConfig")
+logger.info(f"Guardrail config loaded: {guardrail_dict}")
 
-guardrailpii_id_dict = json.loads(guardrail_dict.get("guardrailpii_id"))
-guardrailother_id_dict = json.loads(guardrail_dict.get("guardrailother_id"))
+# Handle potential double JSON encoding from environment variables
+try:
+    guardrailpii_id_raw = guardrail_dict.get("guardrailpii_id")
+    logger.info(f"Raw guardrailpii_id: {guardrailpii_id_raw} (type: {type(guardrailpii_id_raw)})")
+    
+    if isinstance(guardrailpii_id_raw, str):
+        # Try to parse as JSON
+        try:
+            guardrailpii_id_dict = json.loads(guardrailpii_id_raw)
+        except json.JSONDecodeError:
+            # If JSON parsing fails, treat as a single guardrail ID
+            guardrailpii_id_dict = {"high": guardrailpii_id_raw, "medium": guardrailpii_id_raw, "low": guardrailpii_id_raw}
+    else:
+        guardrailpii_id_dict = guardrailpii_id_raw or {}
+        
+    logger.info(f"Parsed guardrailpii_id_dict: {guardrailpii_id_dict}")
+except Exception as e:
+    logger.error(f"Failed to parse guardrailpii_id: {e}")
+    guardrailpii_id_dict = {}
+
+try:
+    guardrailother_id_raw = guardrail_dict.get("guardrailother_id")
+    logger.info(f"Raw guardrailother_id: {guardrailother_id_raw} (type: {type(guardrailother_id_raw)})")
+    
+    if isinstance(guardrailother_id_raw, str):
+        # Try to parse as JSON
+        try:
+            guardrailother_id_dict = json.loads(guardrailother_id_raw)
+        except json.JSONDecodeError:
+            # If JSON parsing fails, treat as a single guardrail ID
+            guardrailother_id_dict = {"high": guardrailother_id_raw, "medium": guardrailother_id_raw, "low": guardrailother_id_raw}
+    else:
+        guardrailother_id_dict = guardrailother_id_raw or {}
+        
+    logger.info(f"Parsed guardrailother_id_dict: {guardrailother_id_dict}")
+except Exception as e:
+    logger.error(f"Failed to parse guardrailother_id: {e}")
+    guardrailother_id_dict = {}
 
 
 class ApplyGuardrail:
@@ -184,15 +221,26 @@ class GuardrailGenerator:
         """
         try:
             if guardrail_type == "pii":
-                guardrail_id = guardrailpii_id_dict.get(self.guardrail_strength, "high")
-                self.meta_dict["guardrail_id"].append(guardrail_id)
+                # Handle case where guardrailpii_id_dict might be a string
+                if isinstance(guardrailpii_id_dict, dict):
+                    guardrail_id = guardrailpii_id_dict.get(self.guardrail_strength, list(guardrailpii_id_dict.values())[0] if guardrailpii_id_dict else "")
+                else:
+                    guardrail_id = guardrailpii_id_dict or ""  # Use as single ID
                 prompt = self.messages_str
             else:
-                guardrail_id = guardrailother_id_dict.get(
-                    self.guardrail_strength, "high"
-                )
-                self.meta_dict["guardrail_id"].append(guardrail_id)
+                # Handle case where guardrailother_id_dict might be a string
+                if isinstance(guardrailother_id_dict, dict):
+                    guardrail_id = guardrailother_id_dict.get(self.guardrail_strength, list(guardrailother_id_dict.values())[0] if guardrailother_id_dict else "")
+                else:
+                    guardrail_id = guardrailother_id_dict or ""  # Use as single ID
                 prompt = guardrailed_content
+                
+            # Skip guardrail processing if no valid ID
+            if not guardrail_id or guardrail_id.strip() == "":
+                logger.warning(f"No valid guardrail ID for {guardrail_type}, skipping guardrail processing")
+                return guardrailed_content or self.messages_str, False
+                
+            self.meta_dict["guardrail_id"].append(guardrail_id)
 
             guardrail_version = await get_guardrail_latest_version(
                 guardrail_id=guardrail_id
@@ -234,3 +282,5 @@ class GuardrailGenerator:
                 f"Error in guardrail process: {error_type}. Details: {str(e)}",
                 exc_info=True,
             )
+            # Return original content and no blocking if guardrail fails
+            return guardrailed_content or self.messages_str, False

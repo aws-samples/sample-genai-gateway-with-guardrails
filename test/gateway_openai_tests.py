@@ -4,11 +4,38 @@ import aiohttp
 import asyncio
 from datetime import datetime, timezone
 import os
+import boto3
+
+def get_alb_dns_name():
+    """Get ALB DNS name from AWS"""
+    try:
+        elbv2 = boto3.client('elbv2')
+        response = elbv2.describe_load_balancers()
+        
+        for lb in response['LoadBalancers']:
+            if 'genai-gateway' in lb['LoadBalancerName']:
+                print(f"Found ALB: {lb['LoadBalancerName']} -> {lb['DNSName']}")
+                return lb['DNSName']
+        
+        print("No GenAI Gateway ALB found")
+        return None
+    except Exception as e:
+        print(f"Error getting ALB DNS: {e}")
+        return None
 
 # route for the gateway endpoint
 route = "embed" # "process"#"streamprocess" #
-#url = f"https://localhost:9000/{route}"
-url = f"https://0.0.0.0:9000/{route}"
+
+# Get ALB DNS dynamically
+alb_dns = get_alb_dns_name()
+if alb_dns:
+    url = f"https://{alb_dns}/{route}"
+    print(f"Using ALB URL: {url}")
+else:
+    # Fallback to localhost for local testing
+    url = f"https://0.0.0.0:9000/{route}"
+    print(f"Using localhost URL: {url}")
+
 appid = "admin"
 apitoken = os.environ.get("GATEWAY_TOKEN")
 stream = True if route=="streamprocess" else False

@@ -24,6 +24,8 @@ echo "Below are the installed packages"
 pip freeze
 echo "Current working directory: $(pwd)"
 which gunicorn
+echo "$(date) [$0]: Running diagnostic test"
+python test_import.py
 echo "$(date) [$0]: Starting Gateway service"
 cd /opt/app
 python serve.py
