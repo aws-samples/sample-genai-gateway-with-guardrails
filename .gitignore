@@ -3,6 +3,7 @@
 *.DS_Store
 .terraform.lock.hcl
 .venv
+.venv/
 ssl
 app_token_mapping*.json
 __pycache__/
