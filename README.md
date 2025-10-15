@@ -230,7 +230,7 @@ You can run the `test/gateway_bedrock_tests.py` script which makes HTTPS call to
 `f"https://0.0.0.0:9000/{route}"` where `route` can be `streamprocess`, `process`, and `embed` for streaming, non-streaming and embedding requests respectively. 
 
 #### Troubleshooting tip
-If you end up with too many images and run into no space left on device, run below commands to clean up dangling images:
+If you end up with too many docker images and run into no space left on device, run below commands to clean up dangling images:
 
 ```docker image prune -a```
 
@@ -239,7 +239,7 @@ and for aggressive cleanup, use:
 ```docker system prune -a```
 
 ### Step 3b: - Option - Serving locally with Uvicorn
-For quick application testing, one can bypass NGInx, Docker and Gunicorn; and directly start the Gateway using Uvicorn server process. You need to complete steps 0, 1 and 2 from above, and run `pip install -r requirements.txt` in your terminal before proceeding to next steps. 
+For quick application testing, one can bypass Nginx, Docker and Gunicorn; and directly start the Gateway app using Uvicorn server process. You need to complete steps 0, 1 and 2 from above, and run `pip install -r requirements.txt` in your terminal before proceeding to next steps. 
 
 #### Step 4b: Generate self-signed SSL certificate
 
