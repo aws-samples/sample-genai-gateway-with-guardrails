@@ -12,3 +12,5 @@ env.env
 .env
 # test files
 example*.json
+# skip cert files from committing
+*.pem

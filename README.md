@@ -363,12 +363,3 @@ TBLPROPERTIES ('has_encrypted_data'='false');
 msck repair table genai_gateway_all_data_confidential_dev_firehose_new;
 msck repair table genai_gateway_metrics_dev_firehose_new;
 ```
-
-## NEXT STEPS
-* Add API route for automated access token generation
-* Add rate limiting functionality 
-* Enabling Amazon CloudWatch error logging on Firehose
-* Setup Event based crawling on incoming data for Glue crawlers to avoid recrawling all the data everytime the crawler runs
-* Set up KMS encryptions on Firehose S3 sinks with restrictive access to confidential data
-* Currently terraform/crawlers.tf has a bracket permission for glue_role_policy. This needs to be narrowed.
-* Use firehose file output formats to be parquet which supports schema evolution natively
