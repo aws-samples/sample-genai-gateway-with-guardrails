@@ -42,7 +42,7 @@ IMAGE_COUNT=$(aws ecr list-images --repository-name "${PROJECT_CODE}-repo-${ENVI
 
 # Check VPC
 echo "✓ Checking VPC..."
-VPC_ID=$(aws ec2 describe-vpcs --filters "Name=tag:Name,Values=${PROJECT_CODE}-${ENVIRONMENT}" --query 'Vpcs[0].VpcId' --output text 2>/dev/null || echo "None")
+VPC_ID=$(aws ec2 describe-vpcs --filters "Name=tag:Name,Values=${PROJECT_CODE}_${ENVIRONMENT}" --query 'Vpcs[0].VpcId' --output text 2>/dev/null || echo "None")
 [ "$VPC_ID" != "None" ] && echo "  ✓ VPC exists: $VPC_ID" || echo "  ✗ VPC missing"
 
 # Check ECS cluster
