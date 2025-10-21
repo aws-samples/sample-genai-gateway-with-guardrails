@@ -107,6 +107,10 @@ resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
           parameter_value = "{dt:.dt,appid:.appid}"
         }
       }
+      # Add new line delimiter
+      processors {
+        type = "AppendDelimiterToRecord"
+      }
     }
   }
   kinesis_source_configuration {
