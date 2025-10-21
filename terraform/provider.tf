@@ -6,7 +6,7 @@ terraform {
     }
 
     awscc = {
-      source = "hashicorp/awscc"
+      source  = "hashicorp/awscc"
       version = "~> 1.16.1"
     }
   }

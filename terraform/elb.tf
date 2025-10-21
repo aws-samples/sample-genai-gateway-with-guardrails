@@ -17,7 +17,7 @@ resource "aws_security_group" "alb_sg" {
   }
 
   tags = {
-    Name       = "${var.project_code}-${var.environment}"
+    Name = "${var.project_code}-${var.environment}"
   }
 }
 
@@ -30,6 +30,6 @@ resource "aws_lb" "terrform-genai" {
   subnets            = module.vpc.public_subnets
 
   tags = {
-    Name       = "${var.project_code}-${var.environment}"
+    Name = "${var.project_code}-${var.environment}"
   }
 }

@@ -14,8 +14,8 @@ data "aws_iam_policy_document" "glue_role_policy" {
     ]
     resources = [
       "*"
-     # "arn:aws:s3:::${aws_s3_bucket.gateway_data}/*",
-     # "arn:aws:s3:::${aws_s3_bucket.gateway_data}"
+      # "arn:aws:s3:::${aws_s3_bucket.gateway_data}/*",
+      # "arn:aws:s3:::${aws_s3_bucket.gateway_data}"
     ]
   }
 

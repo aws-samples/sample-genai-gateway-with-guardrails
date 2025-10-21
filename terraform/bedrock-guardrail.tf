@@ -78,8 +78,8 @@ locals {
 # capture the arns as a map for I/O & PII guardrails:
 locals {
   guardrail_arns_map = {
-    "io"    = {for i, arn in local.ioguardrail_arns: local.restriction_suffix[i] => arn}
-    "pii"   = {for i, arn in local.piiguardrail_arns: local.restriction_suffix[i] => arn}
+    "io"  = { for i, arn in local.ioguardrail_arns : local.restriction_suffix[i] => arn }
+    "pii" = { for i, arn in local.piiguardrail_arns : local.restriction_suffix[i] => arn }
   }
 }
 
