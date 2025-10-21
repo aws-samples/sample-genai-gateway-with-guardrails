@@ -273,7 +273,55 @@ Test name & response code will be recorded in regression.log file.
 ## ANALYTICS
 
 Upon running the crawlers which are created through terraform, every environment will have 2 Athena tables. One with all the confidential data like requests/prompts and responses/completions, and another with just the metrics. Role based authorization of this data is beyond the scope of this offerring. If required LakeFormation with LF tags is what is recommended. 
-Below are some examples of queries that are possible with the data persisted in S3 through Kinesis Firehose:
+The kinesis streams data is persisted to S3 through kinesis data firehose every 300s i.e. 5 min or when buffer reaches 64MB, whichever happens first. This configuration can be modified in kinesis.tf based on requirement.
+
+```
+resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
+  for_each    = var.kinesis_streams
+  name        = "${var.project_code}_${each.value}_${var.environment}_firehose"
+  destination = "extended_s3"
+
+  extended_s3_configuration {
+    role_arn           = aws_iam_role.firehose_role.arn
+    bucket_arn         = aws_s3_bucket.gateway_data.arn
+    buffering_size     = 64 # size in MB
+    buffering_interval = 300 # interval in seconds
+    # https://docs.aws.amazon.com/firehose/latest/dev/dynamic-partitioning.html
+    dynamic_partitioning_configuration {
+      enabled = true
+    }
+    # Example prefix using partitionKeyFromQuery, applicable to JQ processor
+    #Note the trn_dt and app_id used as partition fields to avoid duplicate columns while crawling saved data
+    prefix              = "${var.project_code}_${each.value}_${var.environment}_firehose/trn_dt=!{partitionKeyFromQuery:dt}/app_id=!{partitionKeyFromQuery:appid}/"
+    error_output_prefix = "errors/!{firehose:error-output-type}/"
+    processing_configuration {
+      enabled = true
+      # JQ processor example
+      processors {
+        type = "MetadataExtraction"
+        parameters {
+          parameter_name  = "JsonParsingEngine"
+          parameter_value = "JQ-1.6"
+        }
+        parameters {
+          parameter_name  = "MetadataExtractionQuery"
+          parameter_value = "{dt:.dt,appid:.appid}"
+        }
+      }
+      # Add new line delimiter
+      processors {
+        type = "AppendDelimiterToRecord"
+      }
+    }
+  }
+  kinesis_source_configuration {
+    kinesis_stream_arn = aws_kinesis_stream.gateway-kinesis-data-streams[each.key].arn
+    role_arn           = aws_iam_role.firehose_role.arn
+  }
+}
+```
+
+Applications requiring realtime metrics can connect to Kinesis streams as consumers. Below are some examples of queries that are possible with the data persisted in S3 through Kinesis Data Firehose. 
 
 Run this if Crawler is not scheduled:
 ![MsckRepair](diagrams/MSCKRepairMetricsTable.png)
