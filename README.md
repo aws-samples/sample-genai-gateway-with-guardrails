@@ -287,7 +287,7 @@ resource "aws_kinesis_firehose_delivery_stream" "firehose_streams" {
 }
 ```
 
-Downstream applications requiring usage metrics in realtime can consume directly from Kinesis streams or analyze data with services like ![Amazon Kinesis Data Analytics](https://docs.aws.amazon.com/kinesisanalytics/latest/dev/what-is.html) . This architecture enables scalable processing for downstream systems of both realtime and batch nature 
+Downstream applications requiring usage metrics in realtime can consume directly from Kinesis streams or analyze data with services like [Amazon Kinesis Data Analytics](https://docs.aws.amazon.com/kinesisanalytics/latest/dev/what-is.html) . This architecture enables scalable processing for downstream systems of both realtime and batch nature 
 
 Below are some examples of queries that are possible with the data persisted in S3 through Kinesis Data Firehose. 
 
