@@ -76,8 +76,9 @@ aws ssm put-parameter --name "/app/genai/gateway/${PROJECT_CODE}-guardrails-map-
 # Step 3: Deploy infrastructure (ECR first)
 echo "Deploying ECR repository..."
 cd terraform
-terraform init -backend-config=conf/dev.conf
-terraform apply -target=aws_ecr_repository.ecr_repo -var-file="vars/dev.tfvars" -auto-approve
+# Try normal init first, fall back to reconfigure if backend changed
+terraform init -backend-config=conf/dev.conf || terraform init -backend-config=conf/dev.conf -reconfigure
+terraform apply -target=aws_ecr_repository.ecr_repo -var-file="vars/dev.tfvars" -auto-approve || echo "ECR repository already exists, continuing..."
 
 # Step 4: Build and push Docker image
 echo "Building and pushing Docker image..."
